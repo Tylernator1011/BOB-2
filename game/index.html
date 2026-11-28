@@ -6623,7 +6623,7 @@ function raceScale(l) { return 0.5 + l * 0.055; }
 function raceStart() {
   const H0 = []; for (let i = 0; i < 5; i++) { const l = i === 0 ? 2 : [0, 1, 3, 4][i - 1]; H0.push({ i, lp: l, vy: 0, tgt: l, x: -i * 6, v: 0, st: 100, tired: false, jump: 0, jcd: 0, stun: 0, ph: Math.random() * 6, fin: 0, sk: i ? 0.9 + Math.random() * 0.08 : 1, spr: false, hit: new Set(), ramCd: 0, aggr: 0.25 + Math.random() * 0.35, think: 0 }); }
   const O = []; let x = 900; while (x < RACE_LEN - 400) { O.push({ x, lane: Math.round(Math.random() * 8) / 2, k: ['heu', 'zaun', 'fass'][Math.floor(Math.random() * 3)] }); x += 440 + Math.random() * 420; }
-  Object.assign(race, { on: true, phase: 'count', t: 0, cd: 3.4, horses: H0, obst: O, keys: {}, tap: 0, steer: 0, res: null, t0: performance.now(), dust: [], fx: [], cam: { x: -200, y: raceLaneY(2), z: 1.2 }, shake: 0 });
+  Object.assign(race, { on: true, phase: 'count', t: 0, cd: 3.4, horses: H0, obst: O, keys: {}, tap: 0, steer: 0, res: null, t0: performance.now(), dust: [], fx: [], cam: { x: -300, lat: 2, back: 300 }, shake: 0 });
   keys.clear(); joy.on = false;
 }
 function raceKeyDown(c) {
@@ -6638,11 +6638,11 @@ function raceDown(x, y) {
   if (Math.hypot(x - u.close.x, y - u.close.y) < u.close.r + 8) { race.on = false; return; }
   if (race.phase === 'done') { const In = b => x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h; if (In(u.again)) raceStart(); else if (In(u.back)) race.on = false; return; }
   // Handy: rechts halten = Sprint, oben/unten halten = lenken, Mitte = springen
-  if (x > (XL + XR) / 2 + 150) { race.tap = 99; return; }
-  if (y < 420) race.steer = -1; else if (y > 700) race.steer = 1; else raceJump(race.horses[0]);
+  const mid = (XL + XR) / 2; if (y < H / 2) { race.tap = 99; return; }
+  if (x < mid - 220) race.steer = -1; else if (x > mid + 220) race.steer = 1; else raceJump(race.horses[0]);
 }
 function raceUp() { race.tap = 0; race.steer = 0; }
-function raceFx(x, y, txt, col) { race.fx.push({ x, y, txt, col, l: 1 }); }
+function raceFx(x, lat, txt, col) { race.fx.push({ x, lat, txt, col, l: 1 }); }
 function raceTick(dt) {
   if (!race.on) return; dt = Math.min(dt, 0.05); race.t += dt;
   if (race.phase === 'count') { race.cd -= dt; if (race.cd <= 0) { race.phase = 'run'; race.t = 0; } }
@@ -6652,8 +6652,8 @@ function raceTick(dt) {
     if (!run || h.fin) { h.v = h.fin ? Math.max(0, h.v - 300 * dt) : 0; h.vy *= 0.8; h.x += h.v * dt; h.ph += h.v * dt * 0.018; continue; }
     let spr, steer = 0;
     if (h.i === 0) {
-      spr = !!(race.keys.ArrowRight || race.keys.KeyD || race.keys.ShiftLeft || race.tap > 0);
-      steer = (race.keys.ArrowDown || race.keys.KeyS ? 1 : 0) - (race.keys.ArrowUp || race.keys.KeyW ? 1 : 0) + race.steer;
+      spr = !!(race.keys.ArrowUp || race.keys.KeyW || race.keys.ShiftLeft || race.tap > 0);
+      steer = Math.max(-1, Math.min(1, (race.keys.ArrowRight || race.keys.KeyD ? 1 : 0) - (race.keys.ArrowLeft || race.keys.KeyA ? 1 : 0) + race.steer));
     } else { // KI
       if (h.st > 70) h.spr = true; else if (h.st < 18 + (h.i * 7) % 20) h.spr = false; spr = h.spr && race.t > 1.5;
       h.think -= dt;
@@ -6688,9 +6688,9 @@ function raceTick(dt) {
       const att = closing > 0 ? A : B, vic = att === A ? B : A, dir = vic === B ? sgn : -sgn, pow = Math.min(1.6, Math.abs(closing) / 2.2);
       vic.vy = dir * 3.4 * pow; vic.stun = Math.max(vic.stun, 0.45 + 0.25 * pow); vic.v *= 0.72; att.v *= 0.94; att.vy *= -0.3;
       att.ramCd = vic.ramCd = 0.7; vic.tgt = Math.max(0, Math.min(4, vic.lp + dir));
-      const mx = (A.x + B.x) / 2 + 80, my = raceLaneY((A.lp + B.lp) / 2) - 150;
-      if (att.i === 0) raceFx(mx, my, 'GERAMMT!', '#ffd24a'); else if (vic.i === 0) { raceFx(mx, my, 'AUTSCH!', '#ff6a4a'); race.shake = 0.35; }
-      for (let k = 0; k < 8; k++) race.dust.push({ x: mx - 80 + Math.random() * 40, y: my + 150, l: 0.6, s: 1.2, vx: (Math.random() - 0.5) * 300 });
+      const mx = (A.x + B.x) / 2, ml = (A.lp + B.lp) / 2;
+      if (att.i === 0) raceFx(mx, ml, 'GERAMMT!', '#ffd24a'); else if (vic.i === 0) { raceFx(mx, ml, 'AUTSCH!', '#ff6a4a'); race.shake = 0.35; }
+      for (let k = 0; k < 8; k++) race.dust.push({ x: mx + Math.random() * 30, lat: ml, l: 0.6, vl: (Math.random() - 0.5) * 3 });
     } else if (Math.abs(dl) < 0.35) { // von hinten auflaufen: bremst
       const back = dx > 0 ? A : B, front = back === A ? B : A; if (Math.abs(dx) < 120 && back.v > front.v) back.v = front.v * 0.97;
     }
@@ -6708,8 +6708,8 @@ function raceTick(dt) {
   if (race.phase === 'fin') { race.ft -= dt; if (race.ft <= 0) race.phase = 'done'; }
   if (race.shake > 0) race.shake -= dt;
   // Kamera: folgt dem Pferd weich, schaut nach vorne, zoomt beim Sprinten etwas raus
-  const C = race.cam, ly = raceLaneY(P.lp), look = P.v * 0.32, zT = 1.28 - Math.min(0.14, P.v / 780 * 0.14);
-  C.x += (P.x + look - C.x) * Math.min(1, dt * 3); C.y += (ly - 150 - C.y) * Math.min(1, dt * 2.5); C.z += (zT - C.z) * Math.min(1, dt * 1.5);
+  const C = race.cam, back = 300 + P.v * 0.12; // Kamera hinter dem Pferd, fällt beim Sprinten etwas zurück
+  C.back += (back - C.back) * Math.min(1, dt * 2); C.x = P.x - C.back; C.lat += (P.lp - C.lat) * Math.min(1, dt * 4);
 }
 function drawRaceObst(o, sx, y, s) {
   g.save(); g.translate(sx, y); g.scale(s, s); g.lineWidth = 4; g.strokeStyle = LINE;
@@ -6719,63 +6719,107 @@ function drawRaceObst(o, sx, y, s) {
   else { g.fillStyle = '#8a5a30'; g.beginPath(); g.ellipse(0, -66, 32, 11, 0, 0, 7); g.fill(); g.stroke(); const bg = g.createLinearGradient(-32, 0, 32, 0); bg.addColorStop(0, '#a87040'); bg.addColorStop(1, '#5a3a1a'); g.fillStyle = bg; g.beginPath(); g.moveTo(-32, -66); g.quadraticCurveTo(-38, -33, -32, 0); g.lineTo(32, 0); g.quadraticCurveTo(38, -33, 32, -66); g.closePath(); g.fill(); g.stroke(); g.strokeStyle = '#333'; g.lineWidth = 4; for (const yy of [-52, -14]) { g.beginPath(); g.moveTo(-34, yy); g.lineTo(34, yy); g.stroke(); } }
   g.restore();
 }
+// Rückansicht eines Pferdes (für die Kamera von hinten)
+function drawHorseBack(x, y, s, col, ph, jumpH, rid, idle, vy) {
+  const dark = shade(col, -0.35), light = shade(col, 0.22), mane = shade(col, -0.6);
+  g.save(); g.translate(x, y); g.scale(s, s); g.lineJoin = 'round'; g.lineCap = 'round'; g.strokeStyle = LINE;
+  g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(0, 2, 70 - Math.min(30, jumpH / s * 0.2), 14, 0, 0, 7); g.fill();
+  g.translate(0, -jumpH / s); g.rotate(Math.max(-0.14, Math.min(0.14, (vy || 0) * 0.05)));
+  const gal = idle ? 0 : 1, b1 = Math.sin(ph), b2 = Math.sin(ph + Math.PI), bob2 = idle ? 0 : -Math.abs(Math.sin(ph)) * 7;
+  const leg = (lx, lift, c, w) => { const top = -96, len = 96 - lift * 34 * gal; g.strokeStyle = LINE; g.lineWidth = w + 7; g.beginPath(); g.moveTo(lx, top); g.lineTo(lx + lift * 4, top + len * 0.5); g.lineTo(lx, top + len); g.stroke(); g.strokeStyle = c; g.lineWidth = w; g.stroke();
+    g.fillStyle = '#2a2a2a'; g.lineWidth = 3; g.strokeStyle = LINE; g.beginPath(); g.ellipse(lx, top + len + 2, w * 0.55 + 3, 6, 0, 0, 7); g.fill(); g.stroke(); };
+  g.translate(0, bob2);
+  // Vorderbeine (weiter weg, dunkler, dazwischen)
+  leg(-16, Math.max(0, b2), dark, 13); leg(16, Math.max(0, b1), dark, 13);
+  // Hinterbeine
+  leg(-34, Math.max(0, b1), col, 17); leg(34, Math.max(0, b2), col, 17);
+  // Kopf + Hals ragen über den Rücken
+  g.fillStyle = col; g.lineWidth = 4; g.beginPath(); g.ellipse(0, -226, 20, 26, 0, 0, 7); g.fill(); g.stroke();
+  for (const e of [-1, 1]) { g.beginPath(); g.moveTo(e * 8, -246); g.lineTo(e * 16, -268); g.lineTo(e * 18, -244); g.closePath(); g.fill(); g.stroke(); }
+  g.fillStyle = mane; g.beginPath(); g.ellipse(0, -214, 9, 20, 0, 0, 7); g.fill();
+  // Rumpf (Rücken) + Hinterteil
+  const bg = g.createLinearGradient(-60, 0, 60, 0); bg.addColorStop(0, dark); bg.addColorStop(0.45, light); bg.addColorStop(1, dark);
+  g.fillStyle = bg; g.lineWidth = 4; g.beginPath(); g.ellipse(0, -160, 50, 40, 0, 0, 7); g.fill(); g.stroke();
+  for (const e of [-1, 1]) { g.beginPath(); g.ellipse(e * 22, -128, 34, 44, e * 0.12, 0, 7); g.fill(); g.stroke(); }
+  g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -158); g.lineTo(0, -92); g.stroke();
+  // Schweif
+  const tw = Math.sin(performance.now() / 150) * 12 * (idle ? 0.4 : 1); g.strokeStyle = LINE; g.lineWidth = 18; g.beginPath(); g.moveTo(0, -158); g.quadraticCurveTo(tw, -110, tw * 1.6, -70); g.stroke(); g.strokeStyle = mane; g.lineWidth = 12; g.stroke();
+  // Sattel + Reiter (Rücken)
+  g.strokeStyle = LINE; g.lineWidth = 3; g.fillStyle = '#6a3a1a'; g.beginPath(); g.ellipse(0, -188, 40, 13, 0, 0, 7); g.fill(); g.stroke();
+  for (const e of [-1, 1]) { g.fillStyle = '#8a4a20'; g.fillRect(e * 44 - 6, -190, 12, 52); g.strokeRect(e * 44 - 6, -190, 12, 52); }
+  if (rid) {
+    const sway = idle ? 0 : Math.sin(ph * 2) * 2;
+    g.translate(sway, 0);
+    cube(-34, -252, 68, 64, 0, rid.body, false, 0); // Körper von hinten
+    g.fillStyle = 'rgba(0,0,0,.15)'; g.fillRect(-34, -252, 68, 8);
+    cube(-33, -306, 66, 54, 0, rid.head, false, 0);   // Kopf von hinten
+    if (rid.hat) { g.fillStyle = '#6a3e1c'; g.lineWidth = 3; g.strokeStyle = LINE; g.beginPath(); g.ellipse(0, -306, 56, 11, 0, 0, 7); g.fill(); g.stroke();
+      g.fillStyle = '#8a5428'; g.beginPath(); g.moveTo(-26, -306); g.lineTo(-22, -340); g.quadraticCurveTo(0, -332, 22, -340); g.lineTo(26, -306); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#3a1e0a'; g.fillRect(-25, -318, 50, 9); }
+    if (rid.label) { g.fillStyle = '#fff'; g.font = '800 15px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(rid.label, 0, -222); }
+  }
+  g.restore();
+}
+function raceRider(i) {
+  const out = i === 0 ? wear.on : RACE_OUT[i], of = OUTFITS[out] || {}, bp = of.bp || outfitPal(out), hp = of.hp || YEL;
+  return { body: bp, head: hp, hat: true };
+}
 function drawRace(dt) {
   if (!race.on) return; raceTick(dt); if (!race.on) return;
-  const t = performance.now() / 1000, P = race.horses[0], C = race.cam, z = C.z;
-  const ax = XL + VW * 0.36 + (race.shake > 0 ? Math.sin(t * 80) * 7 : 0), ay = H * 0.5 + (race.shake > 0 ? Math.cos(t * 70) * 4 : 0);
-  const wx0 = C.x - (ax - XL) / z, wx1 = C.x + (XR - ax) / z; // sichtbarer Bereich der Bahn
-  // Himmel + Berge (ohne Zoom, Parallaxe)
-  const sk = g.createLinearGradient(0, 0, 0, 400); sk.addColorStop(0, '#e8783a'); sk.addColorStop(1, '#fbe0a8'); g.fillStyle = sk; g.fillRect(XL, 0, VW, H);
-  g.fillStyle = '#fff4c0'; g.beginPath(); g.arc(XR - 260, 110, 60, 0, 7); g.fill();
-  const horizon = ay + (392 - C.y) * z;
-  const par = (sp, col, hgt, w) => { g.fillStyle = col; const off = -(C.x * sp) % w; for (let x = XL - w + off; x < XR + w; x += w) { const q = Math.abs(Math.floor((x - off) / w)) % 3; g.beginPath(); g.moveTo(x, horizon); g.lineTo(x + 40, horizon - hgt - q * 26); g.lineTo(x + w * 0.5, horizon - hgt - q * 26); g.lineTo(x + w * 0.6, horizon); g.closePath(); g.fill(); } };
-  par(0.05, '#d08a5a', 150, 520); par(0.15, '#b45a32', 95, 380);
-  g.fillStyle = '#d8a868'; g.fillRect(XL, horizon, VW, H - horizon);
-  // Welt der Bahn (mit Kamera-Zoom)
-  g.save(); g.translate(ax, ay); g.scale(z, z); g.translate(-C.x, -C.y);
-  const tg = g.createLinearGradient(0, 420, 0, 880); tg.addColorStop(0, '#d8a868'); tg.addColorStop(1, '#c08850'); g.fillStyle = tg; g.fillRect(wx0 - 50, 420, wx1 - wx0 + 100, 600);
-  g.fillStyle = 'rgba(150,100,50,.18)'; for (let k = Math.floor(wx0 / 90); k < wx1 / 90; k++) { const x = k * 90, y = 440 + ((k * 137) % 400); g.beginPath(); g.ellipse(x, y, 10, 4, 0, 0, 7); g.fill(); }
-  g.lineWidth = 4; g.strokeStyle = LINE;
-  // Kakteen + Zaun hinten
-  for (let k = Math.floor((wx0 - 200) / 700); k < (wx1 + 200) / 700; k++) { const x = k * 700 + 330; g.save(); g.translate(x, 386); g.scale(0.6, 0.6); g.fillStyle = '#3f9a3a'; g.beginPath(); g.roundRect(-12, -110, 24, 110, 12); g.fill(); g.stroke(); g.beginPath(); g.roundRect(-36, -76, 14, 40, 7); g.fill(); g.stroke(); g.beginPath(); g.roundRect(22, -90, 14, 46, 7); g.fill(); g.stroke(); g.restore(); }
-  g.fillStyle = '#f4efe2'; g.fillRect(wx0 - 50, 392, wx1 - wx0 + 100, 10); g.strokeRect(wx0 - 50, 392, wx1 - wx0 + 100, 10);
-  for (let k = Math.floor(wx0 / 120); k < wx1 / 120 + 1; k++) { g.fillRect(k * 120, 392, 10, 40); g.strokeRect(k * 120, 392, 10, 40); }
-  // Bahnmarkierungen
-  g.strokeStyle = 'rgba(150,100,50,.14)'; g.lineWidth = 3; for (let k = Math.floor(wx0 / 230); k < wx1 / 230 + 1; k++) { const y = 450 + ((k * 211) % 380); g.beginPath(); g.moveTo(k * 230, y); g.quadraticCurveTo(k * 230 + 60, y - 6, k * 230 + 130, y + 2); g.stroke(); }
-  // Distanzmarken + Ziel
-  for (let d = 1000; d < RACE_LEN; d += 1000) { if (d < wx0 - 80 || d > wx1 + 80) continue; g.lineWidth = 3; g.strokeStyle = LINE; g.fillStyle = '#fff'; g.fillRect(d - 4, 360, 8, 60); g.strokeRect(d - 4, 360, 8, 60); g.fillStyle = '#c0392b'; g.beginPath(); g.roundRect(d - 38, 328, 76, 32, 6); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.font = '800 16px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(Math.round((RACE_LEN - d) / 10) + ' m', d, 344); }
-  { const x = RACE_LEN; if (x > wx0 - 200 && x < wx1 + 200) { for (let yy = 400; yy < 860; yy += 24) for (let c = 0; c < 2; c++) { g.fillStyle = ((yy / 24 | 0) + c) % 2 ? '#111' : '#fff'; g.fillRect(x + c * 14 - 14, yy, 14, 24); }
-    g.lineWidth = 4; g.strokeStyle = LINE; for (const px of [x - 40, x + 40]) { g.fillStyle = '#8a5a30'; g.fillRect(px - 6, 250, 12, 170); g.strokeRect(px - 6, 250, 12, 170); } g.fillStyle = '#c0392b'; g.fillRect(x - 120, 250, 240, 50); g.strokeRect(x - 120, 250, 240, 50); g.fillStyle = '#fff'; g.font = '900 30px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ZIEL', x, 276); } }
-  // Zaun vorne
-  g.lineWidth = 4; g.strokeStyle = LINE; g.fillStyle = '#f4efe2';
-  // Hindernisse + Pferde nach Tiefe
-  const items = [];
-  for (const o of race.obst) if (o.x > wx0 - 120 && o.x < wx1 + 120) items.push({ y: raceLaneY(o.lane), f: () => drawRaceObst(o, o.x, raceLaneY(o.lane), raceScale(o.lane) * 1.25) });
-  for (const h of race.horses) { if (h.x < wx0 - 300 || h.x > wx1 + 300) continue; const y = raceLaneY(h.lp), s = raceScale(h.lp), jh = h.jump > 0 ? Math.sin((1 - h.jump / 0.55) * Math.PI) * 120 * s : 0;
-    items.push({ y: y + 0.5, f: () => {
-      const rider = (rx, ry) => drawBobFig(rx, ry, 0.28 * s, 0.25, 0, 1, h.i === 0 ? wear.on : RACE_OUT[h.i], false, h.i === 0 ? (accWorn().includes('cowboyhut') ? accWorn() : accWorn().filter(a => ACC[a] && ACC[a].slot !== 'kopf').concat(['cowboyhut'])) : ['cowboyhut']);
-      g.save(); g.translate(h.x, y); g.rotate(Math.max(-0.12, Math.min(0.12, h.vy * 0.035))); drawHorse(0, 0, s, RACE_COLS[h.i], h.ph, jh, rider, race.phase === 'count'); g.restore();
-      if (h.stun > 0) { g.save(); g.fillStyle = '#ffd27a'; for (let k = 0; k < 3; k++) { const a = t * 6 + k * 2.1; g.beginPath(); g.arc(h.x + Math.cos(a) * 40 * s, y - 330 * s + Math.sin(a) * 12 * s, 6, 0, 7); g.fill(); } g.restore(); }
-      if (h.i === 0) { g.save(); g.fillStyle = '#ffd24a'; g.strokeStyle = LINE; g.lineWidth = 3; g.beginPath(); g.moveTo(h.x - 12, y - 380 * s - jh); g.lineTo(h.x + 12, y - 380 * s - jh); g.lineTo(h.x, y - 360 * s - jh); g.closePath(); g.fill(); g.stroke(); g.restore(); }
-      if (h.v > 600 && race.phase !== 'count' && Math.random() < 0.5) race.dust.push({ x: h.x - 90, y, l: 0.5, s, vx: 0 });
+  const t = performance.now() / 1000, P = race.horses[0], C = race.cam;
+  const LW = 150, F = 470, HZ = 330 + (race.shake > 0 ? Math.sin(t * 70) * 5 : 0), CAMH = 300, cx = (XL + XR) / 2 + (race.shake > 0 ? Math.sin(t * 80) * 7 : 0);
+  const camZ = C.x, camL = C.lat * LW;
+  const proj = (wx, lat, h) => { const dz = wx - camZ; if (dz < 40) return null; const k = F / dz; return { x: cx + (lat * LW - camL) * k, y: HZ + (CAMH - (h || 0)) * k, k }; };
+  // Himmel
+  const sk = g.createLinearGradient(0, 0, 0, HZ); sk.addColorStop(0, '#e8783a'); sk.addColorStop(1, '#fbe0a8'); g.fillStyle = sk; g.fillRect(XL, 0, VW, HZ + 2);
+  const sunX = cx + 220 - C.lat * 30; g.fillStyle = 'rgba(255,240,180,.5)'; g.beginPath(); g.arc(sunX, HZ - 150, 80, 0, 7); g.fill(); g.fillStyle = '#fff4c0'; g.beginPath(); g.arc(sunX, HZ - 150, 56, 0, 7); g.fill();
+  const par = (sp, col, hgt, w) => { g.fillStyle = col; const off = -(C.lat * LW * sp) % w; for (let x = XL - w * 2 + off; x < XR + w; x += w) { const q = Math.abs(Math.round((x - off) / w)) % 3; g.beginPath(); g.moveTo(x, HZ); g.lineTo(x + 40, HZ - hgt - q * 26); g.lineTo(x + w * 0.5, HZ - hgt - q * 26); g.lineTo(x + w * 0.6, HZ); g.closePath(); g.fill(); } };
+  par(0.15, '#d08a5a', 120, 520); par(0.35, '#b45a32', 70, 380);
+  // Boden zeilenweise (Mode-7-artig)
+  for (let sy = HZ; sy < H; sy += 3) {
+    const dz = CAMH * F / Math.max(1, sy - HZ + 1.5), wx = camZ + dz, k = F / dz;
+    const l0 = cx + (-0.75 * LW - camL) * k, l1 = cx + (4.75 * LW - camL) * k;
+    const band = Math.floor(wx / 260) % 2 === 0;
+    g.fillStyle = band ? '#d8a868' : '#cfa060'; g.fillRect(XL, sy, VW, 3.5);
+    g.fillStyle = band ? '#e6bc80' : '#dfb276'; g.fillRect(l0, sy, l1 - l0, 3.5);
+    if (wx > RACE_LEN && wx < RACE_LEN + 80) { const n = 10, cw = (l1 - l0) / n; for (let c = 0; c < n; c++) { g.fillStyle = (c + Math.floor((wx - RACE_LEN) / 40)) % 2 ? '#111' : '#fff'; g.fillRect(l0 + c * cw, sy, cw + 1, 3.5); } }
+  }
+  g.fillStyle = 'rgba(255,220,170,.35)'; g.fillRect(XL, HZ - 2, VW, 26);
+  // Sprites sammeln (weit → nah)
+  const S = [], zMax = camZ + 6000;
+  const fence = (lat) => { for (let z = Math.ceil((camZ + 120) / 220) * 220; z < zMax; z += 220) { const p = proj(z, lat), q = proj(z, lat, 70); if (!p) continue; S.push({ z: z + 110, f: () => { g.lineWidth = Math.max(1, 3 * p.k); g.strokeStyle = LINE; g.fillStyle = '#f4efe2'; const w = Math.max(2, 12 * p.k); g.fillRect(p.x - w / 2, q.y, w, p.y - q.y); g.strokeRect(p.x - w / 2, q.y, w, p.y - q.y);
+      const n = proj(z + 220, lat, 60); if (n) { g.lineWidth = Math.max(2, 10 * p.k); g.strokeStyle = '#f4efe2'; g.beginPath(); g.moveTo(p.x, p.y - 60 * p.k); g.lineTo(n.x, n.y); g.stroke(); } } }); } };
+  fence(-0.85); fence(4.85);
+  for (let z = Math.ceil((camZ + 100) / 900) * 900; z < zMax; z += 900) for (const side of [-1, 1]) { const lat = side < 0 ? -2.2 - ((z / 900) % 3) * 0.6 : 6.2 + ((z / 900) % 2) * 0.8, p = proj(z + side * 150, lat); if (!p) continue;
+    S.push({ z: z + side * 150, f: () => { g.save(); g.translate(p.x, p.y); g.scale(p.k * 1.6, p.k * 1.6); g.lineWidth = 4; g.strokeStyle = LINE; g.fillStyle = '#3f9a3a'; g.beginPath(); g.roundRect(-12, -110, 24, 110, 12); g.fill(); g.stroke(); g.beginPath(); g.roundRect(-36, -76, 14, 40, 7); g.fill(); g.stroke(); g.beginPath(); g.roundRect(22, -90, 14, 46, 7); g.fill(); g.stroke(); g.restore(); } }); }
+  for (let d = 1000; d < RACE_LEN; d += 1000) { const p = proj(d, -1.3); if (!p || d > zMax) continue; S.push({ z: d, f: () => { g.save(); g.translate(p.x, p.y); g.scale(p.k * 1.5, p.k * 1.5); g.lineWidth = 3; g.strokeStyle = LINE; g.fillStyle = '#fff'; g.fillRect(-4, -90, 8, 90); g.strokeRect(-4, -90, 8, 90); g.fillStyle = '#c0392b'; g.beginPath(); g.roundRect(-40, -124, 80, 34, 6); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.font = '800 17px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(Math.round((RACE_LEN - d) / 10) + ' m', 0, -107); g.restore(); } }); }
+  { const pl = proj(RACE_LEN, -0.9), pr = proj(RACE_LEN, 4.9); if (pl && pr) S.push({ z: RACE_LEN, f: () => { const k = pl.k, top = pl.y - 260 * k; g.lineWidth = Math.max(2, 4 * k); g.strokeStyle = LINE; g.fillStyle = '#8a5a30'; for (const p of [pl, pr]) { g.fillRect(p.x - 8 * k, top, 16 * k, p.y - top); g.strokeRect(p.x - 8 * k, top, 16 * k, p.y - top); }
+    g.fillStyle = '#c0392b'; g.fillRect(pl.x, top, pr.x - pl.x, 60 * k); g.strokeRect(pl.x, top, pr.x - pl.x, 60 * k); g.fillStyle = '#fff'; g.font = `900 ${Math.max(8, 40 * k)}px Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ZIEL', (pl.x + pr.x) / 2, top + 31 * k); } }); }
+  for (const o of race.obst) { const p = proj(o.x, o.lane); if (!p || o.x > zMax) continue; S.push({ z: o.x, f: () => drawRaceObst(o, p.x, p.y, p.k * 1.1) }); }
+  for (const h of race.horses) { if (h.i && h.x - camZ < 170) continue; const p = proj(h.x, h.lp); if (!p) continue; const jh = h.jump > 0 ? Math.sin((1 - h.jump / 0.55) * Math.PI) * 120 : 0;
+    S.push({ z: h.x, f: () => {
+      drawHorseBack(p.x, p.y, p.k, RACE_COLS[h.i], h.ph, jh * p.k, raceRider(h.i), race.phase === 'count', h.vy);
+      if (h.stun > 0) { g.fillStyle = '#ffd27a'; for (let k = 0; k < 3; k++) { const a = t * 6 + k * 2.1; g.beginPath(); g.arc(p.x + Math.cos(a) * 40 * p.k, p.y - (360 + jh) * p.k + Math.sin(a) * 10 * p.k, Math.max(2, 7 * p.k), 0, 7); g.fill(); } }
+      if (h.i !== 0 && p.k > 0.25 && p.k < 1.3) { g.font = `800 ${Math.max(10, Math.min(22, 30 * p.k))}px system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle'; const nm = RACE_NAMES[h.i], w = g.measureText(nm).width + 16 * p.k; g.fillStyle = 'rgba(30,20,10,.6)'; g.beginPath(); g.roundRect(p.x - w / 2, p.y - (430 + jh) * p.k, w, 38 * p.k, 10 * p.k); g.fill(); g.fillStyle = '#fff'; g.fillText(nm, p.x, p.y - (411 + jh) * p.k); }
+      if (h.v > 600 && race.phase !== 'count' && Math.random() < 0.6) race.dust.push({ x: h.x - 10, lat: h.lp + (Math.random() - 0.5) * 0.5, l: 0.6, vl: 0 });
     } }); }
-  items.sort((a, b) => a.y - b.y); for (const it of items) it.f();
-  for (const d of race.dust) { d.l -= dt; d.x += (d.vx || 0) * dt; g.fillStyle = `rgba(230,200,150,${Math.max(0, d.l)})`; g.beginPath(); g.arc(d.x - (0.5 - d.l) * 40, d.y - 10 - (0.5 - d.l) * 30, 14 * d.s + (0.5 - d.l) * 30, 0, 7); g.fill(); }
+  for (const d of race.dust) { d.l -= dt; d.lat += (d.vl || 0) * dt; const p = proj(d.x, d.lat, 10 + (0.6 - d.l) * 60); if (!p) continue; const a = Math.max(0, d.l) * 0.8; S.push({ z: d.x - 1, f: () => { g.fillStyle = `rgba(235,205,160,${a})`; g.beginPath(); g.arc(p.x, p.y, Math.max(1, (24 + (0.6 - d.l) * 70) * p.k), 0, 7); g.fill(); } }); }
   race.dust = race.dust.filter(d => d.l > 0);
-  g.fillStyle = '#f4efe2'; g.lineWidth = 4; g.strokeStyle = LINE; g.fillRect(wx0 - 50, 852, wx1 - wx0 + 100, 12); g.strokeRect(wx0 - 50, 852, wx1 - wx0 + 100, 12);
-  for (let k = Math.floor(wx0 / 160); k < wx1 / 160 + 1; k++) { g.fillRect(k * 160, 836, 12, 60); g.strokeRect(k * 160, 836, 12, 60); }
-  for (const f of race.fx) { f.l -= dt * 0.9; const a = Math.max(0, f.l); g.save(); g.globalAlpha = a; g.font = '900 40px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 7; g.strokeStyle = LINE; const yy = f.y - (1 - f.l) * 60; g.strokeText(f.txt, f.x, yy); g.fillStyle = f.col; g.fillText(f.txt, f.x, yy); g.restore(); }
+  S.sort((a, b) => b.z - a.z); for (const s of S) s.f();
+  // Rammen-Texte
+  for (const f of race.fx) { f.l -= dt * 0.9; const p = proj(f.x, f.lat, 300 + (1 - f.l) * 120); if (!p) continue; g.save(); g.globalAlpha = Math.max(0, f.l); g.font = `900 ${Math.max(20, 46 * Math.min(1.6, p.k))}px Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 7; g.strokeStyle = LINE; g.strokeText(f.txt, p.x, p.y); g.fillStyle = f.col; g.fillText(f.txt, p.x, p.y); g.restore(); }
   race.fx = race.fx.filter(f => f.l > 0);
-  g.restore();
+  // Tempo-Linien beim Sprinten
+  if (P.v > 680 && race.phase === 'run') { g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 3; for (let k = 0; k < 10; k++) { const a = (k * 0.62 + t * 3) % 6.283, r0 = 260 + ((t * 900 + k * 97) % 320); g.beginPath(); g.moveTo(cx + Math.cos(a) * r0 * 1.6, HZ + 120 + Math.sin(a) * r0); g.lineTo(cx + Math.cos(a) * (r0 + 70) * 1.6, HZ + 120 + Math.sin(a) * (r0 + 70)); g.stroke(); } }
+  g.save();
   // HUD
-  g.save(); g.font = '700 22px system-ui'; const pos = race.res ? race.res.place : 1 + race.horses.filter(h => h !== P && h.x > P.x).length;
+  g.font = '700 22px system-ui'; const pos = race.res ? race.res.place : 1 + race.horses.filter(h => h !== P && h.x > P.x).length;
   const info = 'Platz ' + pos + '/5   ·   ' + Math.max(0, Math.round((RACE_LEN - P.x) / 10)) + ' m bis zum Ziel   ·   ' + race.t.toFixed(1) + ' s' + (wwBest ? '   ·   Bestzeit ' + wwBest.toFixed(1) + ' s' : '');
   const iw = g.measureText(info).width + 40; g.fillStyle = 'rgba(30,20,10,.65)'; g.beginPath(); g.roundRect(XL + 20, 18, iw, 46, 23); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(info, XL + 40, 42);
   const bx = XL + 20, by = 76, bw = 320; g.fillStyle = 'rgba(30,20,10,.65)'; g.beginPath(); g.roundRect(bx, by, bw + 24, 40, 20); g.fill(); g.fillStyle = '#3a2a1a'; g.beginPath(); g.roundRect(bx + 110, by + 12, bw - 100, 16, 8); g.fill();
   g.fillStyle = P.tired ? '#e0402a' : P.st > 40 ? '#4ad04a' : '#ffb02a'; g.beginPath(); g.roundRect(bx + 110, by + 12, (bw - 100) * P.st / 100, 16, 8); g.fill(); g.fillStyle = '#fff'; g.font = '700 17px system-ui'; g.fillText(P.tired ? 'Erschöpft!' : 'Ausdauer', bx + 16, by + 21);
   const mx = XR - 460, my = 140, mw = 380; g.fillStyle = 'rgba(30,20,10,.55)'; g.beginPath(); g.roundRect(mx - 14, my - 18, mw + 28, 36, 18); g.fill(); g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(mx, my - 2, mw, 4);
   for (const h of race.horses.slice().reverse()) { g.fillStyle = h.i === 0 ? '#ffd24a' : RACE_COLS[h.i]; g.strokeStyle = LINE; g.lineWidth = 2; g.beginPath(); g.arc(mx + mw * Math.min(1, h.x / RACE_LEN), my, h.i === 0 ? 9 : 7, 0, 7); g.fill(); g.stroke(); }
-  const tip = race.phase === 'count' ? '' : '→/D halten: Sprint   ·   ↑↓/W S: lenken & rammen   ·   Leertaste: springen';
+  const tip = race.phase === 'count' ? '' : 'W/↑ halten: Sprint   ·   A D/← →: lenken & rammen   ·   Leertaste: springen';
   if (tip) { g.font = '600 20px system-ui'; const tw2 = g.measureText(tip).width + 40; g.fillStyle = 'rgba(30,20,10,.6)'; g.beginPath(); g.roundRect(W / 2 - tw2 / 2, H - 60, tw2, 42, 21); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(tip, W / 2, H - 38); }
   if (race.phase === 'count') { const n = Math.ceil(race.cd - 0.4); g.font = '900 140px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 10; g.strokeStyle = LINE; const txt = n > 0 ? String(n) : 'LOS!'; g.strokeText(txt, W / 2, 300); g.fillStyle = n > 0 ? '#ffd24a' : '#4ad04a'; g.fillText(txt, W / 2, 300); }
   if (race.phase === 'run' && race.t < 0.8) { g.globalAlpha = 1 - race.t / 0.8; g.font = '900 140px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 10; g.strokeStyle = LINE; g.strokeText('LOS!', W / 2, 300); g.fillStyle = '#4ad04a'; g.fillText('LOS!', W / 2, 300); g.globalAlpha = 1; }
