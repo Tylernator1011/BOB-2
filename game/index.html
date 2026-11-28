@@ -6617,22 +6617,19 @@ function drawHorse(x, y, s, col, ph, jumpH, rider, idle) {
 const RACE_LEN = 15000, RACE_LANES = 5, RACE_COLS = ['#8a5a30', '#f4efe2', '#2a2a2a', '#c08040', '#6a6a72'], RACE_NAMES = ['Du', 'Staubwolke', 'Blitz', 'Kaktus-Kid', 'Lonesome'];
 const RACE_OUT = [null, 'hoodie', 'punk', 'gangster', 'liefer'];
 const race = { on: false };
+// Bahn ist frei befahrbar: ly = 0 (hinten) … 4 (vorne), stufenlos
 function raceLaneY(l) { return 470 + l * 82; }
 function raceScale(l) { return 0.5 + l * 0.055; }
 function raceStart() {
-  const H0 = []; for (let i = 0; i < 5; i++) H0.push({ i, lane: i === 0 ? 2 : [0, 1, 3, 4][i - 1], lp: 0, x: 0, v: 0, st: 100, tired: false, jump: 0, jcd: 0, stun: 0, ph: Math.random() * 6, fin: 0, sk: i ? 0.9 + Math.random() * 0.08 : 1, spr: false, hit: new Set() });
-  for (const h of H0) h.lp = h.lane;
-  const O = []; let x = 900; while (x < RACE_LEN - 400) { O.push({ x, lane: Math.floor(Math.random() * RACE_LANES), k: ['heu', 'zaun', 'fass'][Math.floor(Math.random() * 3)] }); x += 440 + Math.random() * 420; }
-  Object.assign(race, { on: true, phase: 'count', t: 0, cd: 3.4, horses: H0, obst: O, keys: {}, tap: 0, res: null, t0: performance.now(), dust: [] });
+  const H0 = []; for (let i = 0; i < 5; i++) { const l = i === 0 ? 2 : [0, 1, 3, 4][i - 1]; H0.push({ i, lp: l, vy: 0, tgt: l, x: -i * 6, v: 0, st: 100, tired: false, jump: 0, jcd: 0, stun: 0, ph: Math.random() * 6, fin: 0, sk: i ? 0.9 + Math.random() * 0.08 : 1, spr: false, hit: new Set(), ramCd: 0, aggr: 0.25 + Math.random() * 0.35, think: 0 }); }
+  const O = []; let x = 900; while (x < RACE_LEN - 400) { O.push({ x, lane: Math.round(Math.random() * 8) / 2, k: ['heu', 'zaun', 'fass'][Math.floor(Math.random() * 3)] }); x += 440 + Math.random() * 420; }
+  Object.assign(race, { on: true, phase: 'count', t: 0, cd: 3.4, horses: H0, obst: O, keys: {}, tap: 0, steer: 0, res: null, t0: performance.now(), dust: [], fx: [], cam: { x: -200, y: raceLaneY(2), z: 1.2 }, shake: 0 });
   keys.clear(); joy.on = false;
 }
 function raceKeyDown(c) {
   if (race.phase === 'done') { if (c === 'Enter' || c === 'Space') raceStart(); if (c === 'Escape') race.on = false; return; }
   if (c === 'Escape') { race.on = false; return; }
-  const P = race.horses[0];
-  if (c === 'ArrowUp' || c === 'KeyW') P.lane = Math.max(0, P.lane - 1);
-  if (c === 'ArrowDown' || c === 'KeyS') P.lane = Math.min(RACE_LANES - 1, P.lane + 1);
-  if (c === 'Space' || c === 'KeyJ') raceJump(P);
+  if (c === 'Space' || c === 'KeyJ') raceJump(race.horses[0]);
 }
 function raceJump(h) { if (race.phase !== 'run' || h.jump > 0 || h.jcd > 0 || h.stun > 0.3) return; h.jump = 0.55; h.jcd = 0.62; }
 function raceUi() { return { again: { x: W / 2 - 250, y: 600, w: 240, h: 64 }, back: { x: W / 2 + 10, y: 600, w: 240, h: 64 }, close: { x: XR - 70, y: 70, r: 40 } }; }
@@ -6640,39 +6637,68 @@ function raceDown(x, y) {
   const u = raceUi();
   if (Math.hypot(x - u.close.x, y - u.close.y) < u.close.r + 8) { race.on = false; return; }
   if (race.phase === 'done') { const In = b => x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h; if (In(u.again)) raceStart(); else if (In(u.back)) race.on = false; return; }
-  // Handy: oben/unten = Spur, Mitte links = springen, rechts halten = Sprint
-  const P = race.horses[0];
-  if (x > (XL + XR) / 2 + 150) { race.tap = 1; return; }
-  if (y < 380) P.lane = Math.max(0, P.lane - 1); else if (y > 760) P.lane = Math.min(RACE_LANES - 1, P.lane + 1); else raceJump(P);
+  // Handy: rechts halten = Sprint, oben/unten halten = lenken, Mitte = springen
+  if (x > (XL + XR) / 2 + 150) { race.tap = 99; return; }
+  if (y < 420) race.steer = -1; else if (y > 700) race.steer = 1; else raceJump(race.horses[0]);
 }
+function raceUp() { race.tap = 0; race.steer = 0; }
+function raceFx(x, y, txt, col) { race.fx.push({ x, y, txt, col, l: 1 }); }
 function raceTick(dt) {
   if (!race.on) return; dt = Math.min(dt, 0.05); race.t += dt;
   if (race.phase === 'count') { race.cd -= dt; if (race.cd <= 0) { race.phase = 'run'; race.t = 0; } }
-  const run = race.phase === 'run' || race.phase === 'fin';
-  for (const h of race.horses) {
-    h.lp += (h.lane - h.lp) * Math.min(1, dt * 9);
-    if (h.jump > 0) h.jump -= dt; if (h.jcd > 0) h.jcd -= dt; if (h.stun > 0) h.stun -= dt;
-    if (!run || h.fin) { h.v = h.fin ? Math.max(0, h.v - 300 * dt) : 0; h.x += h.v * dt; h.ph += h.v * dt * 0.018; continue; }
-    let spr;
-    if (h.i === 0) spr = !!(race.keys.ArrowRight || race.keys.KeyD || race.keys.ShiftLeft || race.tap > 0);
-    else { // KI
+  const run = race.phase === 'run' || race.phase === 'fin', P = race.horses[0], HS = race.horses;
+  for (const h of HS) {
+    if (h.jump > 0) h.jump -= dt; if (h.jcd > 0) h.jcd -= dt; if (h.stun > 0) h.stun -= dt; if (h.ramCd > 0) h.ramCd -= dt;
+    if (!run || h.fin) { h.v = h.fin ? Math.max(0, h.v - 300 * dt) : 0; h.vy *= 0.8; h.x += h.v * dt; h.ph += h.v * dt * 0.018; continue; }
+    let spr, steer = 0;
+    if (h.i === 0) {
+      spr = !!(race.keys.ArrowRight || race.keys.KeyD || race.keys.ShiftLeft || race.tap > 0);
+      steer = (race.keys.ArrowDown || race.keys.KeyS ? 1 : 0) - (race.keys.ArrowUp || race.keys.KeyW ? 1 : 0) + race.steer;
+    } else { // KI
       if (h.st > 70) h.spr = true; else if (h.st < 18 + (h.i * 7) % 20) h.spr = false; spr = h.spr && race.t > 1.5;
-      const ahead = race.obst.find(o => !h.hit.has(o) && Math.abs(o.lane - h.lp) < 0.5 && o.x - h.x > 0 && o.x - h.x < 140);
-      if (ahead) { const r = (h.i * 13 + Math.floor(o2n(ahead.x))) % 10; if (r < 7) raceJump(h); else if (r < 9 && !h.chg) { h.lane = h.lane > 0 && (h.lane === RACE_LANES - 1 || r % 2) ? h.lane - 1 : Math.min(RACE_LANES - 1, h.lane + 1); h.chg = 0.6; } }
-      if (h.chg > 0) h.chg -= dt; else h.chg = 0;
+      h.think -= dt;
+      const ahead = race.obst.find(o => !h.hit.has(o) && Math.abs(o.lane - h.lp) < 0.5 && o.x - h.x > 0 && o.x - h.x < 150);
+      if (ahead) { const r = (h.i * 13 + Math.floor(Math.abs(ahead.x * 0.37))) % 10; if (r < 7) raceJump(h); else if (h.think <= 0) { h.tgt = Math.max(0, Math.min(4, h.lp + (h.lp > 3.2 || (h.lp > 0.8 && r % 2) ? -1 : 1))); h.think = 0.6; } }
+      else if (h.think <= 0) {
+        // rammen: steht der Spieler daneben, lenkt die KI manchmal auf ihn zu
+        const dx = P.x - h.x, dl = P.lp - h.lp;
+        if (Math.abs(dx) < 220 && Math.abs(dl) < 1.5 && Math.abs(dl) > 0.2) { if (Math.random() < h.aggr) { h.tgt = P.lp; h.think = 0.9; } else h.think = 0.4; }
+        else { h.tgt = Math.max(0, Math.min(4, h.tgt + (Math.random() < 0.3 ? (Math.random() - 0.5) * 1.4 : 0))); h.think = 1 + Math.random(); }
+      }
+      steer = Math.max(-1, Math.min(1, (h.tgt - h.lp) * 2.5));
     }
+    // freie Bewegung auf der Bahn
+    const vyT = steer * (h.stun > 0 ? 0.6 : 2.6);
+    h.vy += (vyT - h.vy) * Math.min(1, dt * 8); h.lp += h.vy * dt;
+    if (h.lp < 0) { h.lp = 0; h.vy = Math.max(0, h.vy); } if (h.lp > RACE_LANES - 1) { h.lp = RACE_LANES - 1; h.vy = Math.min(0, h.vy); }
     if (spr && !h.tired) { h.st -= 30 * dt; if (h.st <= 0) { h.st = 0; h.tired = true; } } else { h.st = Math.min(100, h.st + 17 * dt); if (h.tired && h.st > 30) h.tired = false; }
     const target = (h.stun > 0 ? 160 : h.tired ? 430 : spr ? 780 : 560) * h.sk;
     h.v += (target - h.v) * Math.min(1, dt * (h.stun > 0 ? 6 : 1.6));
     h.x += h.v * dt; h.ph += h.v * dt * 0.018;
     if (h.jump <= 0) for (const o of race.obst) if (!h.hit.has(o) && Math.abs(o.lane - h.lp) < 0.45 && Math.abs(o.x - h.x - 60) < 46) { h.hit.add(o); h.stun = 0.9; h.v *= 0.35; if (h.i === 0) race.shake = 0.3; }
-    if (h.x >= RACE_LEN && !h.fin) { h.fin = race.t; }
   }
-  if (race.tap > 0) race.tap -= dt;
-  const P = race.horses[0];
+  // Pferde stoßen zusammen – seitlich rammen wirft den anderen aus dem Tritt
+  if (run) for (let a = 0; a < HS.length; a++) for (let b = a + 1; b < HS.length; b++) {
+    const A = HS[a], B = HS[b]; if (A.fin || B.fin) continue; if ((A.jump > 0) !== (B.jump > 0)) continue;
+    const dx = B.x - A.x, dl = B.lp - A.lp; if (Math.abs(dx) > 150 || Math.abs(dl) > 0.5) continue;
+    const sgn = dl === 0 ? (Math.random() < 0.5 ? -1 : 1) : Math.sign(dl), push = (0.5 - Math.abs(dl)) / 2;
+    A.lp = Math.max(0, Math.min(4, A.lp - sgn * push)); B.lp = Math.max(0, Math.min(4, B.lp + sgn * push));
+    const closing = (A.vy - B.vy) * sgn; // > 0: A fährt seitlich auf B zu
+    if (Math.abs(closing) > 1.1 && A.ramCd <= 0 && B.ramCd <= 0 && Math.abs(dx) < 130) {
+      const att = closing > 0 ? A : B, vic = att === A ? B : A, dir = vic === B ? sgn : -sgn, pow = Math.min(1.6, Math.abs(closing) / 2.2);
+      vic.vy = dir * 3.4 * pow; vic.stun = Math.max(vic.stun, 0.45 + 0.25 * pow); vic.v *= 0.72; att.v *= 0.94; att.vy *= -0.3;
+      att.ramCd = vic.ramCd = 0.7; vic.tgt = Math.max(0, Math.min(4, vic.lp + dir));
+      const mx = (A.x + B.x) / 2 + 80, my = raceLaneY((A.lp + B.lp) / 2) - 150;
+      if (att.i === 0) raceFx(mx, my, 'GERAMMT!', '#ffd24a'); else if (vic.i === 0) { raceFx(mx, my, 'AUTSCH!', '#ff6a4a'); race.shake = 0.35; }
+      for (let k = 0; k < 8; k++) race.dust.push({ x: mx - 80 + Math.random() * 40, y: my + 150, l: 0.6, s: 1.2, vx: (Math.random() - 0.5) * 300 });
+    } else if (Math.abs(dl) < 0.35) { // von hinten auflaufen: bremst
+      const back = dx > 0 ? A : B, front = back === A ? B : A; if (Math.abs(dx) < 120 && back.v > front.v) back.v = front.v * 0.97;
+    }
+  }
+  for (const h of HS) if (h.x >= RACE_LEN && !h.fin) h.fin = race.t;
   if (race.phase === 'run' && P.fin) {
     race.phase = 'fin'; race.ft = 1.6;
-    const rest = race.horses.map(h => ({ h, T: h.fin || race.t + (RACE_LEN - h.x) / Math.max(200, h.v) })).sort((a, b) => a.T - b.T);
+    const rest = HS.map(h => ({ h, T: h.fin || race.t + (RACE_LEN - h.x) / Math.max(200, h.v) })).sort((a, b) => a.T - b.T);
     const place = rest.findIndex(r => r.h === P) + 1, prize = [10000, 3000, 1000, 0, 0][place - 1];
     let hat = false; if (prize) earn(prize);
     if (place === 1) { wwWins++; if (!(wear.accOwned || []).includes('cowboyhut')) { wear.accOwned = (wear.accOwned || []).concat('cowboyhut'); saveWear(); hat = true; } }
@@ -6681,8 +6707,10 @@ function raceTick(dt) {
   }
   if (race.phase === 'fin') { race.ft -= dt; if (race.ft <= 0) race.phase = 'done'; }
   if (race.shake > 0) race.shake -= dt;
+  // Kamera: folgt dem Pferd weich, schaut nach vorne, zoomt beim Sprinten etwas raus
+  const C = race.cam, ly = raceLaneY(P.lp), look = P.v * 0.32, zT = 1.28 - Math.min(0.14, P.v / 780 * 0.14);
+  C.x += (P.x + look - C.x) * Math.min(1, dt * 3); C.y += (ly - 150 - C.y) * Math.min(1, dt * 2.5); C.z += (zT - C.z) * Math.min(1, dt * 1.5);
 }
-function o2n(v) { return Math.abs(v * 0.37); }
 function drawRaceObst(o, sx, y, s) {
   g.save(); g.translate(sx, y); g.scale(s, s); g.lineWidth = 4; g.strokeStyle = LINE;
   g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(0, 4, 60, 12, 0, 0, 7); g.fill();
@@ -6693,60 +6721,65 @@ function drawRaceObst(o, sx, y, s) {
 }
 function drawRace(dt) {
   if (!race.on) return; raceTick(dt); if (!race.on) return;
-  const t = performance.now() / 1000, P = race.horses[0], camX = P.x, sx0 = XL + 360 + (race.shake > 0 ? Math.sin(t * 80) * 6 : 0);
-  const toS = x => sx0 + (x - camX);
-  // Himmel
+  const t = performance.now() / 1000, P = race.horses[0], C = race.cam, z = C.z;
+  const ax = XL + VW * 0.36 + (race.shake > 0 ? Math.sin(t * 80) * 7 : 0), ay = H * 0.5 + (race.shake > 0 ? Math.cos(t * 70) * 4 : 0);
+  const wx0 = C.x - (ax - XL) / z, wx1 = C.x + (XR - ax) / z; // sichtbarer Bereich der Bahn
+  // Himmel + Berge (ohne Zoom, Parallaxe)
   const sk = g.createLinearGradient(0, 0, 0, 400); sk.addColorStop(0, '#e8783a'); sk.addColorStop(1, '#fbe0a8'); g.fillStyle = sk; g.fillRect(XL, 0, VW, H);
   g.fillStyle = '#fff4c0'; g.beginPath(); g.arc(XR - 260, 110, 60, 0, 7); g.fill();
-  const par = (k, sp, col, hgt, w) => { g.fillStyle = col; const off = -(camX * sp) % w; for (let x = XL - w + off; x < XR + w; x += w) { const q = Math.abs(Math.floor((x - off) / w)) % 3; g.beginPath(); g.moveTo(x, 380); g.lineTo(x + 40, 380 - hgt - q * 26); g.lineTo(x + w * 0.5, 380 - hgt - q * 26); g.lineTo(x + w * 0.6, 380); g.closePath(); g.fill(); } };
-  par(0, 0.05, '#d08a5a', 140, 520); par(1, 0.15, '#b45a32', 90, 380);
-  // Zuschauertribüne/Zaun hinten
-  g.fillStyle = '#d8a868'; g.fillRect(XL, 380, VW, H - 380);
-  const tg = g.createLinearGradient(0, 420, 0, 880); tg.addColorStop(0, '#d8a868'); tg.addColorStop(1, '#c08850'); g.fillStyle = tg; g.fillRect(XL, 420, VW, 460);
-  g.lineWidth = 4; g.strokeStyle = LINE; const fOff = -(camX * 0.85) % 120;
-  g.fillStyle = '#f4efe2'; g.fillRect(XL, 392, VW, 10); g.strokeRect(XL - 10, 392, VW + 20, 10); for (let x = XL + fOff; x < XR + 120; x += 120) { g.fillRect(x, 392, 10, 34); g.strokeRect(x, 392, 10, 34); }
-  // Kakteen hinten
-  for (let k = Math.floor((camX * 0.85 + XL - 400) / 700); k < Math.floor((camX * 0.85 + XR + 400) / 700); k++) { const x = k * 700 - camX * 0.85 + sx0 - XL + XL, y = 390; g.save(); g.translate(x, y); g.scale(0.6, 0.6); g.fillStyle = '#3f9a3a'; g.beginPath(); g.roundRect(-12, -110, 24, 110, 12); g.fill(); g.stroke(); g.beginPath(); g.roundRect(-36, -76, 14, 40, 7); g.fill(); g.stroke(); g.beginPath(); g.roundRect(22, -90, 14, 46, 7); g.fill(); g.stroke(); g.restore(); }
-  // Spuren
-  g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 3; g.setLineDash([30, 26]); g.lineDashOffset = camX % 56;
-  for (let l = 0; l < RACE_LANES - 1; l++) { const y = (raceLaneY(l) + raceLaneY(l + 1)) / 2 + 6; g.beginPath(); g.moveTo(XL, y); g.lineTo(XR, y); g.stroke(); } g.setLineDash([]);
+  const horizon = ay + (392 - C.y) * z;
+  const par = (sp, col, hgt, w) => { g.fillStyle = col; const off = -(C.x * sp) % w; for (let x = XL - w + off; x < XR + w; x += w) { const q = Math.abs(Math.floor((x - off) / w)) % 3; g.beginPath(); g.moveTo(x, horizon); g.lineTo(x + 40, horizon - hgt - q * 26); g.lineTo(x + w * 0.5, horizon - hgt - q * 26); g.lineTo(x + w * 0.6, horizon); g.closePath(); g.fill(); } };
+  par(0.05, '#d08a5a', 150, 520); par(0.15, '#b45a32', 95, 380);
+  g.fillStyle = '#d8a868'; g.fillRect(XL, horizon, VW, H - horizon);
+  // Welt der Bahn (mit Kamera-Zoom)
+  g.save(); g.translate(ax, ay); g.scale(z, z); g.translate(-C.x, -C.y);
+  const tg = g.createLinearGradient(0, 420, 0, 880); tg.addColorStop(0, '#d8a868'); tg.addColorStop(1, '#c08850'); g.fillStyle = tg; g.fillRect(wx0 - 50, 420, wx1 - wx0 + 100, 600);
+  g.fillStyle = 'rgba(150,100,50,.18)'; for (let k = Math.floor(wx0 / 90); k < wx1 / 90; k++) { const x = k * 90, y = 440 + ((k * 137) % 400); g.beginPath(); g.ellipse(x, y, 10, 4, 0, 0, 7); g.fill(); }
+  g.lineWidth = 4; g.strokeStyle = LINE;
+  // Kakteen + Zaun hinten
+  for (let k = Math.floor((wx0 - 200) / 700); k < (wx1 + 200) / 700; k++) { const x = k * 700 + 330; g.save(); g.translate(x, 386); g.scale(0.6, 0.6); g.fillStyle = '#3f9a3a'; g.beginPath(); g.roundRect(-12, -110, 24, 110, 12); g.fill(); g.stroke(); g.beginPath(); g.roundRect(-36, -76, 14, 40, 7); g.fill(); g.stroke(); g.beginPath(); g.roundRect(22, -90, 14, 46, 7); g.fill(); g.stroke(); g.restore(); }
+  g.fillStyle = '#f4efe2'; g.fillRect(wx0 - 50, 392, wx1 - wx0 + 100, 10); g.strokeRect(wx0 - 50, 392, wx1 - wx0 + 100, 10);
+  for (let k = Math.floor(wx0 / 120); k < wx1 / 120 + 1; k++) { g.fillRect(k * 120, 392, 10, 40); g.strokeRect(k * 120, 392, 10, 40); }
+  // Bahnmarkierungen
+  g.strokeStyle = 'rgba(150,100,50,.14)'; g.lineWidth = 3; for (let k = Math.floor(wx0 / 230); k < wx1 / 230 + 1; k++) { const y = 450 + ((k * 211) % 380); g.beginPath(); g.moveTo(k * 230, y); g.quadraticCurveTo(k * 230 + 60, y - 6, k * 230 + 130, y + 2); g.stroke(); }
   // Distanzmarken + Ziel
-  for (let d = 1000; d < RACE_LEN; d += 1000) { const x = toS(d); if (x < XL - 50 || x > XR + 50) continue; g.lineWidth = 3; g.strokeStyle = LINE; g.fillStyle = '#fff'; g.fillRect(x - 4, 360, 8, 60); g.strokeRect(x - 4, 360, 8, 60); g.fillStyle = '#c0392b'; g.beginPath(); g.roundRect(x - 34, 330, 68, 30, 6); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.font = '800 15px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(Math.round((RACE_LEN - d) / 10) + ' m', x, 345); }
-  { const x = toS(RACE_LEN); if (x > XL - 200 && x < XR + 200) { for (let yy = 400; yy < 880; yy += 24) for (let c = 0; c < 2; c++) { g.fillStyle = ((yy / 24 | 0) + c) % 2 ? '#111' : '#fff'; g.fillRect(x + c * 14 - 14, yy, 14, 24); }
+  for (let d = 1000; d < RACE_LEN; d += 1000) { if (d < wx0 - 80 || d > wx1 + 80) continue; g.lineWidth = 3; g.strokeStyle = LINE; g.fillStyle = '#fff'; g.fillRect(d - 4, 360, 8, 60); g.strokeRect(d - 4, 360, 8, 60); g.fillStyle = '#c0392b'; g.beginPath(); g.roundRect(d - 38, 328, 76, 32, 6); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.font = '800 16px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(Math.round((RACE_LEN - d) / 10) + ' m', d, 344); }
+  { const x = RACE_LEN; if (x > wx0 - 200 && x < wx1 + 200) { for (let yy = 400; yy < 860; yy += 24) for (let c = 0; c < 2; c++) { g.fillStyle = ((yy / 24 | 0) + c) % 2 ? '#111' : '#fff'; g.fillRect(x + c * 14 - 14, yy, 14, 24); }
     g.lineWidth = 4; g.strokeStyle = LINE; for (const px of [x - 40, x + 40]) { g.fillStyle = '#8a5a30'; g.fillRect(px - 6, 250, 12, 170); g.strokeRect(px - 6, 250, 12, 170); } g.fillStyle = '#c0392b'; g.fillRect(x - 120, 250, 240, 50); g.strokeRect(x - 120, 250, 240, 50); g.fillStyle = '#fff'; g.font = '900 30px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ZIEL', x, 276); } }
-  // Spuren hinten → vorne: Hindernisse + Pferde
+  // Zaun vorne
+  g.lineWidth = 4; g.strokeStyle = LINE; g.fillStyle = '#f4efe2';
+  // Hindernisse + Pferde nach Tiefe
   const items = [];
-  for (const o of race.obst) { const x = toS(o.x); if (x > XL - 120 && x < XR + 120) items.push({ y: raceLaneY(o.lane), f: () => drawRaceObst(o, x, raceLaneY(o.lane), raceScale(o.lane) * 1.25) }); }
-  for (const h of race.horses) { const x = toS(h.x); if (x < XL - 300 || x > XR + 300) continue; const y = raceLaneY(0) + h.lp * 82, s = raceScale(h.lp), jh = h.jump > 0 ? Math.sin((1 - h.jump / 0.55) * Math.PI) * 120 * s : 0;
+  for (const o of race.obst) if (o.x > wx0 - 120 && o.x < wx1 + 120) items.push({ y: raceLaneY(o.lane), f: () => drawRaceObst(o, o.x, raceLaneY(o.lane), raceScale(o.lane) * 1.25) });
+  for (const h of race.horses) { if (h.x < wx0 - 300 || h.x > wx1 + 300) continue; const y = raceLaneY(h.lp), s = raceScale(h.lp), jh = h.jump > 0 ? Math.sin((1 - h.jump / 0.55) * Math.PI) * 120 * s : 0;
     items.push({ y: y + 0.5, f: () => {
-      const rider = (rx, ry) => drawBobFig(rx, ry, 0.28 * s, 0.25, 0, 1, h.i === 0 ? wear.on : RACE_OUT[h.i], false, h.i === 0 ? (accWorn().includes('cowboyhut') ? accWorn() : accWorn().filter(a => ACC[a].slot !== 'kopf').concat(['cowboyhut'])) : ['cowboyhut']);
-      drawHorse(x, y, s, RACE_COLS[h.i], h.ph, jh, rider, race.phase === 'count');
-      if (h.stun > 0) { g.save(); g.fillStyle = '#ffd27a'; for (let k = 0; k < 3; k++) { const a = t * 6 + k * 2.1; g.beginPath(); g.arc(x + Math.cos(a) * 40 * s, y - 330 * s + Math.sin(a) * 12 * s, 6, 0, 7); g.fill(); } g.restore(); }
-      if (h.i === 0) { g.save(); g.fillStyle = '#ffd24a'; g.strokeStyle = LINE; g.lineWidth = 3; g.beginPath(); g.moveTo(x - 12, y - 380 * s - jh); g.lineTo(x + 12, y - 380 * s - jh); g.lineTo(x, y - 360 * s - jh); g.closePath(); g.fill(); g.stroke(); g.restore(); }
-      if (h.v > 600 && race.phase !== 'count' && Math.random() < 0.5) race.dust.push({ x: h.x - 90, y: y, l: 0.5, s });
+      const rider = (rx, ry) => drawBobFig(rx, ry, 0.28 * s, 0.25, 0, 1, h.i === 0 ? wear.on : RACE_OUT[h.i], false, h.i === 0 ? (accWorn().includes('cowboyhut') ? accWorn() : accWorn().filter(a => ACC[a] && ACC[a].slot !== 'kopf').concat(['cowboyhut'])) : ['cowboyhut']);
+      g.save(); g.translate(h.x, y); g.rotate(Math.max(-0.12, Math.min(0.12, h.vy * 0.035))); drawHorse(0, 0, s, RACE_COLS[h.i], h.ph, jh, rider, race.phase === 'count'); g.restore();
+      if (h.stun > 0) { g.save(); g.fillStyle = '#ffd27a'; for (let k = 0; k < 3; k++) { const a = t * 6 + k * 2.1; g.beginPath(); g.arc(h.x + Math.cos(a) * 40 * s, y - 330 * s + Math.sin(a) * 12 * s, 6, 0, 7); g.fill(); } g.restore(); }
+      if (h.i === 0) { g.save(); g.fillStyle = '#ffd24a'; g.strokeStyle = LINE; g.lineWidth = 3; g.beginPath(); g.moveTo(h.x - 12, y - 380 * s - jh); g.lineTo(h.x + 12, y - 380 * s - jh); g.lineTo(h.x, y - 360 * s - jh); g.closePath(); g.fill(); g.stroke(); g.restore(); }
+      if (h.v > 600 && race.phase !== 'count' && Math.random() < 0.5) race.dust.push({ x: h.x - 90, y, l: 0.5, s, vx: 0 });
     } }); }
   items.sort((a, b) => a.y - b.y); for (const it of items) it.f();
-  for (const d of race.dust) { d.l -= dt; g.fillStyle = `rgba(230,200,150,${Math.max(0, d.l)})`; g.beginPath(); g.arc(toS(d.x) - (0.5 - d.l) * 40, d.y - 10 - (0.5 - d.l) * 30, 14 * d.s + (0.5 - d.l) * 30, 0, 7); g.fill(); }
+  for (const d of race.dust) { d.l -= dt; d.x += (d.vx || 0) * dt; g.fillStyle = `rgba(230,200,150,${Math.max(0, d.l)})`; g.beginPath(); g.arc(d.x - (0.5 - d.l) * 40, d.y - 10 - (0.5 - d.l) * 30, 14 * d.s + (0.5 - d.l) * 30, 0, 7); g.fill(); }
   race.dust = race.dust.filter(d => d.l > 0);
+  g.fillStyle = '#f4efe2'; g.lineWidth = 4; g.strokeStyle = LINE; g.fillRect(wx0 - 50, 852, wx1 - wx0 + 100, 12); g.strokeRect(wx0 - 50, 852, wx1 - wx0 + 100, 12);
+  for (let k = Math.floor(wx0 / 160); k < wx1 / 160 + 1; k++) { g.fillRect(k * 160, 836, 12, 60); g.strokeRect(k * 160, 836, 12, 60); }
+  for (const f of race.fx) { f.l -= dt * 0.9; const a = Math.max(0, f.l); g.save(); g.globalAlpha = a; g.font = '900 40px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 7; g.strokeStyle = LINE; const yy = f.y - (1 - f.l) * 60; g.strokeText(f.txt, f.x, yy); g.fillStyle = f.col; g.fillText(f.txt, f.x, yy); g.restore(); }
+  race.fx = race.fx.filter(f => f.l > 0);
+  g.restore();
   // HUD
   g.save(); g.font = '700 22px system-ui'; const pos = race.res ? race.res.place : 1 + race.horses.filter(h => h !== P && h.x > P.x).length;
   const info = 'Platz ' + pos + '/5   ·   ' + Math.max(0, Math.round((RACE_LEN - P.x) / 10)) + ' m bis zum Ziel   ·   ' + race.t.toFixed(1) + ' s' + (wwBest ? '   ·   Bestzeit ' + wwBest.toFixed(1) + ' s' : '');
   const iw = g.measureText(info).width + 40; g.fillStyle = 'rgba(30,20,10,.65)'; g.beginPath(); g.roundRect(XL + 20, 18, iw, 46, 23); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(info, XL + 40, 42);
-  // Ausdauer
   const bx = XL + 20, by = 76, bw = 320; g.fillStyle = 'rgba(30,20,10,.65)'; g.beginPath(); g.roundRect(bx, by, bw + 24, 40, 20); g.fill(); g.fillStyle = '#3a2a1a'; g.beginPath(); g.roundRect(bx + 110, by + 12, bw - 100, 16, 8); g.fill();
   g.fillStyle = P.tired ? '#e0402a' : P.st > 40 ? '#4ad04a' : '#ffb02a'; g.beginPath(); g.roundRect(bx + 110, by + 12, (bw - 100) * P.st / 100, 16, 8); g.fill(); g.fillStyle = '#fff'; g.font = '700 17px system-ui'; g.fillText(P.tired ? 'Erschöpft!' : 'Ausdauer', bx + 16, by + 21);
-  // Minikarte
   const mx = XR - 460, my = 140, mw = 380; g.fillStyle = 'rgba(30,20,10,.55)'; g.beginPath(); g.roundRect(mx - 14, my - 18, mw + 28, 36, 18); g.fill(); g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(mx, my - 2, mw, 4);
   for (const h of race.horses.slice().reverse()) { g.fillStyle = h.i === 0 ? '#ffd24a' : RACE_COLS[h.i]; g.strokeStyle = LINE; g.lineWidth = 2; g.beginPath(); g.arc(mx + mw * Math.min(1, h.x / RACE_LEN), my, h.i === 0 ? 9 : 7, 0, 7); g.fill(); g.stroke(); }
-  // Steuerung
-  const tip = race.phase === 'count' ? '' : '→/D halten: Sprint   ·   ↑↓/W S: Spur wechseln   ·   Leertaste: springen';
+  const tip = race.phase === 'count' ? '' : '→/D halten: Sprint   ·   ↑↓/W S: lenken & rammen   ·   Leertaste: springen';
   if (tip) { g.font = '600 20px system-ui'; const tw2 = g.measureText(tip).width + 40; g.fillStyle = 'rgba(30,20,10,.6)'; g.beginPath(); g.roundRect(W / 2 - tw2 / 2, H - 60, tw2, 42, 21); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(tip, W / 2, H - 38); }
-  // Countdown
   if (race.phase === 'count') { const n = Math.ceil(race.cd - 0.4); g.font = '900 140px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 10; g.strokeStyle = LINE; const txt = n > 0 ? String(n) : 'LOS!'; g.strokeText(txt, W / 2, 300); g.fillStyle = n > 0 ? '#ffd24a' : '#4ad04a'; g.fillText(txt, W / 2, 300); }
   if (race.phase === 'run' && race.t < 0.8) { g.globalAlpha = 1 - race.t / 0.8; g.font = '900 140px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 10; g.strokeStyle = LINE; g.strokeText('LOS!', W / 2, 300); g.fillStyle = '#4ad04a'; g.fillText('LOS!', W / 2, 300); g.globalAlpha = 1; }
-  // Schließen
   const u = raceUi(), cb = u.close; g.lineWidth = 5; g.strokeStyle = LINE; g.fillStyle = '#ff4d4d'; g.beginPath(); g.arc(cb.x, cb.y, cb.r, 0, 7); g.fill(); g.stroke(); g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); g.moveTo(cb.x - 15, cb.y - 15); g.lineTo(cb.x + 15, cb.y + 15); g.moveTo(cb.x + 15, cb.y - 15); g.lineTo(cb.x - 15, cb.y + 15); g.stroke(); g.lineCap = 'butt';
-  // Ergebnis
   if (race.phase === 'done' && race.res) { const R = race.res;
     g.fillStyle = 'rgba(20,12,6,.55)'; g.fillRect(XL, 0, VW, H);
     const Pn = { x: W / 2 - 300, y: 150, w: 600, h: 560 }; softShadow(40, 14); g.fillStyle = '#f8efdc'; g.beginPath(); g.roundRect(Pn.x, Pn.y, Pn.w, Pn.h, 28); g.fill(); noShadow();
@@ -6757,6 +6790,7 @@ function drawRace(dt) {
     const btn = (b, txt, c1, c2) => { softShadow(12, 4); const bg = g.createLinearGradient(0, b.y, 0, b.y + b.h); bg.addColorStop(0, c1); bg.addColorStop(1, c2); g.fillStyle = bg; g.beginPath(); g.roundRect(b.x, b.y, b.w, b.h, 20); g.fill(); noShadow(); g.fillStyle = '#fff'; g.font = '800 23px system-ui'; g.textAlign = 'center'; g.fillText(txt, b.x + b.w / 2, b.y + b.h / 2 + 1); };
     btn(u.again, 'Nochmal', '#e0a020', '#b07010'); btn(u.back, 'Zurück', '#8a6a4a', '#5a4030');
   }
+  g.restore();
 }
 // ---------- Wildnis: riesiges Gebiet mit Wald, Wiesen, Wüste, Canyons und Bergen ----------
 const WLD = { x0: -28000, x1: 1600, top: -7000, bot: H + 7000 };
@@ -9005,7 +9039,7 @@ cv.addEventListener('pointermove', e => {
   const [x, y] = toCanvas(e), it = wk.drag.it; it.x = x + wk.drag.dx; it.y = y + wk.drag.dy;
   if (it.x > SCAN.x0 - 20 && it.x < SCAN.x1 + 20 && it.y > SCAN.y0 && it.y < SCAN.y1 + 40) { scanItem(it); it.held = false; wk.drag = null; }
 });
-addEventListener('pointerup', () => { race.tap = 0; if (wk.on && wk.mode === 'liefer') lfUp(); if (wk.drag) { wk.drag.it.held = false; wk.drag.it.y = BELT_Y; wk.drag = null; } });
+addEventListener('pointerup', () => { if (race.on) raceUp(); if (wk.on && wk.mode === 'liefer') lfUp(); if (wk.drag) { wk.drag.it.held = false; wk.drag.it.y = BELT_Y; wk.drag = null; } });
 addEventListener('keydown', e => {
   if (!race.on || performance.now() - race.t0 < 150) return;
   e.preventDefault(); e.stopImmediatePropagation(); race.keys[e.code] = true; if (!e.repeat) raceKeyDown(e.code);
