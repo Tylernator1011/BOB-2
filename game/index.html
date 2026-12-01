@@ -10727,7 +10727,7 @@ function drawSeasonAir(dt) {
 // Große Updates
 OUTFITS.bobi.abil = ['welle'];
 const BIG_UPDATES = [
-  ['2.5.1', 'Weniger Lag', 'Neue Grafik-Einstellung (Handy → Einstellungen): Auto passt die Auflösung automatisch an, wenn das Spiel ruckelt. Hoch / Mittel / Niedrig kann man auch fest wählen.'],
+  ['2.5.2', 'Grafik wie vorher', 'Die Grafik ist wieder standardmäßig auf voller Auflösung. Wer will, kann sie im Handy unter Einstellungen → Grafik trotzdem senken.'],
   ['2.5', 'SCP Foundation', 'Neu im bobnet: die SCP Foundation unter deiner Untergrund-Basis. 3 Etagen (Safe, Euclid, Keter), Info-Tafeln an jeder Zelle und Einsätze, um die SCPs einzufangen. Nach dem ersten Einsatz gibt es das Wachen-Outfit.'],
   ['2.4.3', 'Entertainment-Limit', 'Entertainment geht jetzt bis 50 – jedes Gerät zählt, egal wie oft.'],
   ['2.4.2', 'Stühle drehen & Lager stapeln', 'Stühle lassen sich in 4 Richtungen drehen (vorne, Seite, hinten). Gleiche Sachen im Lager werden gestapelt.'],
@@ -12750,14 +12750,14 @@ function kbClick(x, y) {
 cv.addEventListener('wheel', e => { if (!kb.open) return; e.preventDefault(); kb.scroll += e.deltaY * 0.8; }, { passive: false });
 
 // Grafik: Auflösung der Zeichenfläche (Auto passt sich an, wenn es ruckelt)
-const GFX = { mode: localStorage.getItem('bob-gfx') || 'auto', rs: 1, acc: 0, n: 0, slow: 0, fast: 0 };
+const GFX = { mode: (localStorage.getItem('bob-gfx2') || 'hoch'), rs: 1, acc: 0, n: 0, slow: 0, fast: 0 };
 const GFX_RS = { hoch: 1, mittel: 0.75, niedrig: 0.55 };
 function gfxApply() { const rs = GFX.mode === 'auto' ? GFX.rs : GFX_RS[GFX.mode]; RS = rs; const w = Math.round(VW * RS), h = Math.round(H * RS); if (cv.width !== w) cv.width = w; if (cv.height !== h) cv.height = h; }
 function gfxTick(ms) { if (GFX.mode !== 'auto' || document.hidden) return; GFX.acc += ms; GFX.n++; if (GFX.n < 90) return; const avg = GFX.acc / GFX.n; GFX.acc = 0; GFX.n = 0;
   if (avg > 21) { GFX.slow++; GFX.fast = 0; } else if (avg < 17.6) { GFX.fast++; GFX.slow = 0; } else { GFX.slow = 0; GFX.fast = 0; }
   const steps = [1, 0.85, 0.7, 0.55]; let k = steps.indexOf(GFX.rs); if (k < 0) k = 0;
   const now = performance.now(); if (GFX.slow >= 2 && k < steps.length - 1) { GFX.rs = steps[k + 1]; GFX.slow = 0; GFX.block = now + 90000; gfxApply(); } else if (GFX.fast >= 6 && k > 0 && now > (GFX.block || 0)) { GFX.rs = steps[k - 1]; GFX.fast = 0; gfxApply(); } }
-function gfxCycle() { const O = ['auto', 'hoch', 'mittel', 'niedrig']; GFX.mode = O[(O.indexOf(GFX.mode) + 1) % O.length]; try { localStorage.setItem('bob-gfx', GFX.mode); } catch (e) {} if (GFX.mode === 'auto') GFX.rs = 1; gfxApply(); }
+function gfxCycle() { const O = ['auto', 'hoch', 'mittel', 'niedrig']; GFX.mode = O[(O.indexOf(GFX.mode) + 1) % O.length]; try { localStorage.setItem('bob-gfx2', GFX.mode); } catch (e) {} if (GFX.mode === 'auto') GFX.rs = 1; gfxApply(); }
 let RS = 1;
 function fit() {
   const a = innerWidth / Math.max(1, innerHeight);
