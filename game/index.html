@@ -219,6 +219,10 @@ const ROOMS = {
   mmo_under: { name: 'Unterwelt', kind: 'mmo', mmo: true, zone: 'under', outside: true, exits: {}, wide: [-100, 4300] },
   wildstr: { name: 'Waldstraße', outside: true, kind: 'wildstr', exits: { l: 'wildnis' }, maxY: H - 175, wide: [-1900, 1500],
               stop: { x: 1000, name: 'Wildnis', dests: ['haltestelle', 'tierladen', 'moebelhaus'] } },
+  scp_safe: { name: 'SCP – Safe-Etage', kind: 'scp', lvl: 0, exits: {}, wide: [-300, 2300], maxY: H - 30, arches: [{ x: -150, to: 'keller', ax: 2300, label: '↩ Untergrund-Basis' }, { x: 2150, to: 'scp_euclid', ax: -150, label: 'Aufzug ↓ Euclid' }] },
+  scp_euclid: { name: 'SCP – Euclid-Etage', kind: 'scp', lvl: 1, exits: {}, wide: [-300, 2300], maxY: H - 30, arches: [{ x: -150, to: 'scp_safe', ax: 2150, label: 'Aufzug ↑ Safe' }, { x: 2150, to: 'scp_keter', ax: -150, label: 'Aufzug ↓ Keter' }] },
+  scp_keter: { name: 'SCP – Keter-Etage', kind: 'scp', lvl: 2, exits: {}, wide: [-300, 2300], maxY: H - 30, arches: [{ x: -150, to: 'scp_euclid', ax: 2150, label: 'Aufzug ↑ Euclid' }] },
+  scp_arena: { name: 'SCP-Testkammer', kind: 'scparena', exits: {}, wide: [-300, 1500], maxY: H - 30 },
   dinerbuero: { name: 'Diner-Büro', kind: 'dinerbuero', exits: {}, wide: [-100, 1300], maxY: H - 30 },
   diner: { name: 'Animatronic Diner', kind: 'diner', exits: {}, wide: [-520, 5760], tall: 620, maxY: H - 30 + 620,
            arches: [{ x: -290, to: 'wueste', ax: -1100, ay: -150, label: 'Wüste' }] },
@@ -2551,6 +2555,8 @@ function room() {
   else if (R.kind === 'westen') drawWestenRoom(R);
   else if (R.kind === 'diner') drawDinerRoom(R);
   else if (R.kind === 'dinerbuero') drawDinerBueroRoom(R);
+  else if (R.kind === 'scp') drawScpFloor(R);
+  else if (R.kind === 'scparena') drawScpArena(R);
   else if (R.kind === 'mmo') drawMmoRoom(R);
   else if (R.kind === 'wildstr') drawWildStrasse(R);
   else if (R.kind === 'mine') drawMineRoom(R);
@@ -3312,6 +3318,25 @@ Object.assign(OUTFITS, {
       g.fillStyle = 'rgba(140,200,255,.35)'; g.fillRect(hx + 16, hy + 28, HEAD.w - 32, 52); g.lineWidth = 5; g.strokeRect(hx + 16, hy + 28, HEAD.w - 32, 52);
       g.fillStyle = 'rgba(255,255,255,.45)'; g.fillRect(hx + 26, hy + 34, 40, 10);
     } },
+  scp_wache: { name: 'Foundation-Wache', bp: mkPal('#2a2e34', '#3a3f47'), noText: true,
+    bodyFront: (x, y, w, h) => {
+      g.strokeStyle = '#111'; g.lineWidth = 4;
+      g.fillStyle = '#1e2126'; g.beginPath(); g.roundRect(x + 20, y + 6, w - 40, h - 16, 10); g.fill(); g.stroke();
+      g.fillStyle = '#e8c23a'; g.fillRect(x + 20, y + 30, w - 40, 8); g.fillRect(x + 20, y + h - 40, w - 40, 8);
+      const cx = x + w / 2, cy = y + h / 2 + 6; g.fillStyle = '#f4f4f0'; g.beginPath(); g.arc(cx, cy, 30, 0, 7); g.fill(); g.stroke();
+      g.lineWidth = 6; g.beginPath(); g.arc(cx, cy, 16, 0, 7); g.stroke();
+      for (let k = 0; k < 3; k++) { const a = -Math.PI / 2 + k * Math.PI * 2 / 3; g.beginPath(); g.moveTo(cx + Math.cos(a) * 29, cy + Math.sin(a) * 29); g.lineTo(cx + Math.cos(a) * 19, cy + Math.sin(a) * 19); g.stroke(); }
+      g.lineWidth = 4; g.fillStyle = '#fff'; g.font = '900 20px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('SECURITY', cx, y + 22);
+      g.fillStyle = '#2a2e34'; for (const px of [x + 34, x + w - 82]) { g.fillRect(px, y + h - 92, 48, 40); g.strokeRect(px, y + h - 92, 48, 40); }
+    },
+    front: (bx, by, hx, hy, t) => {
+      g.lineWidth = 4.5; g.strokeStyle = '#111';
+      cube(hx - 10 + 6 * t, hy - 44, HEAD.w + 20, 64, DEPTH + 12, mkPal('#1e2126', '#2c3036'), true, t);
+      g.fillStyle = '#e8c23a'; g.fillRect(hx - 10 + 6 * t, hy - 4, HEAD.w + 20, 8);
+      g.fillStyle = 'rgba(30,30,40,.55)'; g.fillRect(hx + 14, hy + 26, HEAD.w - 28, 46); g.lineWidth = 5; g.strokeRect(hx + 14, hy + 26, HEAD.w - 28, 46);
+      g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(hx + 24, hy + 32, 36, 8);
+      g.fillStyle = '#f4f4f0'; g.beginPath(); g.arc(hx + HEAD.w / 2 + 6 * t, hy - 20, 12, 0, 7); g.fill(); g.lineWidth = 3; g.stroke();
+    } },
   minenarbeiter: { name: 'Minenarbeiter', bp: mkPal('#ff7a1a', '#ff9440'), noText: true,
     bodyFront: (x, y, w, h) => { g.strokeStyle = '#111'; g.lineWidth = 4; g.fillStyle = '#e8e8e8'; g.fillRect(x, y + 50, w, 14); g.fillRect(x, y + 100, w, 14); g.fillStyle = '#5a5f6a'; g.fillRect(x + w / 2 - 6, y, 12, h); g.fillStyle = '#3a2a1a'; g.fillRect(x, y + h - 26, w, 14); },
     front: (bx, by, hx, hy, t) => { const HP = mkPal('#ffd23a', '#ffe060'); g.lineWidth = 4.5; g.strokeStyle = '#111'; cube(hx - 10 + 6 * t, hy - 26, HEAD.w + 20, 34, DEPTH + 10, HP, true, t); cube(hx - 24 + 6 * t, hy + 2, HEAD.w + 48, 10, DEPTH + 24, HP, true, t);
@@ -3975,7 +4000,7 @@ function kasse() { return (ROOMS[cur].objs || []).find(o => o.type === 'kasse');
 const JOB_SPOTS = { polizei: ['wache', 'theke'], anwalt: ['gerichtssaal', 'gtisch'], richter: ['gerichtssaal', 'richterbank'] };
 function nearRevier() { if (!(job && JOB_SPOTS[job.id] && onShift() && !fade.dir)) return null; const [rm, ty] = JOB_SPOTS[job.id]; if (cur !== rm) return null; const o = (ROOMS[rm].objs || []).find(o => o.type === ty && (ty !== 'gtisch' || o.vert)); return o && Math.abs(bob.x - (o.x + o.w / 2)) < 280 && Math.abs(bob.y - o.base) < 180 ? o : null; }
 function nearKasse() { const k = kasse(); return job && job.id === 'kasse' && onShift() && k && !fade.dir && Math.abs(bob.x - (k.x + k.w / 2)) < 260 && Math.abs(bob.y - k.base) < 170; }
-function canInteract() { return !web.open && !kal.open && !(apo.on && AP.act) && !tres.on && !chase.on && !stz.on && !menu.open && !wr.open && !phone.open && !shopCat.open && !wk.on && !race.on && !dn.on && !dm.on && !kz.on && !bp.on && !sleepFx && !pp.open && !bag.open && (nearStop() || nearDinerDoor() || nearGuest() || nearOven() || nearPrep() || nearWWDoor() || nearWWHost() || nearPT() || nearHaendler() || nearSchrank() || nearBox() || nearKasse() || nearPakete() || nearSchalter() || nearBett() || nearPet() || nearFurn('topf') || nearFurn('herd') || nearFurn('napf') || nearMuell() || nearFurn('trophaeenregal') || nearGulli() || nearLeiter() || nearSchatz() || nearStand() || nearNpc() || nearDrop() || nearRaub() || nearGuard() || nearPritsche() || nearWerkbank() || nearTerminal() || nearLoot() || nearTakedown() || nearDropBox() || nearHausDoor() || !!AP.inside || apoFloorSleep() || nearFurn('gamingtisch') || nearPkg() || nearHundehaus() || nearRevier() || nearKalender() || nearBotaniker() || nearAussenBot() || nearTeich() || nearFischer() || nearMitbewohner() || nearErz() || !!nearOre() || nearZM() || nearBB() || nearGear() || nearAtm() || !!nearKiste() || !!nearCharBox() || !!mmoNear()); }
+function canInteract() { return !web.open && !kal.open && !(apo.on && AP.act) && !tres.on && !chase.on && !stz.on && !menu.open && !wr.open && !phone.open && !shopCat.open && !wk.on && !race.on && !dn.on && !dm.on && !kz.on && !bp.on && !si.on && !sleepFx && !pp.open && !bag.open && (nearStop() || nearDinerDoor() || !!nearScpSign() || nearGuest() || nearOven() || nearPrep() || nearWWDoor() || nearWWHost() || nearPT() || nearHaendler() || nearSchrank() || nearBox() || nearKasse() || nearPakete() || nearSchalter() || nearBett() || nearPet() || nearFurn('topf') || nearFurn('herd') || nearFurn('napf') || nearMuell() || nearFurn('trophaeenregal') || nearGulli() || nearLeiter() || nearSchatz() || nearStand() || nearNpc() || nearDrop() || nearRaub() || nearGuard() || nearPritsche() || nearWerkbank() || nearTerminal() || nearLoot() || nearTakedown() || nearDropBox() || nearHausDoor() || !!AP.inside || apoFloorSleep() || nearFurn('gamingtisch') || nearPkg() || nearHundehaus() || nearRevier() || nearKalender() || nearBotaniker() || nearAussenBot() || nearTeich() || nearFischer() || nearMitbewohner() || nearErz() || !!nearOre() || nearZM() || nearBB() || nearGear() || nearAtm() || !!nearKiste() || !!nearCharBox() || !!mmoNear()); }
 
 // ---------- Kleiderschrank ----------
 const wr = { open: false, scroll: 0, sel: 0, just: false };
@@ -4235,6 +4260,7 @@ function openMenu() {
   if (nearZM()) { zmTake(); return; }
   if (nearWWDoor()) { wwEnter(); return; }
   if (nearDinerDoor()) { go('diner', [-290, FLOOR + 130]); return; }
+  if (nearScpSign()) { scpInfo(nearScpSign()); return; }
   if (nearGuest()) { pzServe(); return; }
   if (nearOven()) { pzOven(); return; }
   if (nearPrep()) { pzBuild(); return; }
@@ -4379,6 +4405,7 @@ function interactTarget() {
   { const mn = mmoNear(); if (mn) return { x: mn.x, y: mn.y, label: mn.label }; }
   if (nearWWDoor()) return { x: WW.x, y: WW.y - 420, label: 'Durch die Schwingtür' };
   if (nearDinerDoor()) return { x: DN.x, y: DN.y - 330, label: 'Ins Diner' };
+  if (nearScpSign()) return { x: bob.x, y: FLOOR - 300, label: 'Info: SCP-' + nearScpSign() };
   if (nearGuest()) return { x: DN_TABLES[nearGuest().tb].x, y: DN_TABLES[nearGuest().tb].y - 360, label: pz.carry ? 'Pizza servieren' : 'Bestellung: ' + PZ_TYPES[nearGuest().want].name };
   if (nearOven()) return { x: PZ_OVEN.x, y: PZ_OVEN.y - 400, label: !pz.oven ? (pz.carry && pz.carry.st === 'roh' ? 'In den Ofen' : 'Ofen') : pz.oven.t >= PZ_BAKE ? 'Pizza rausholen' : 'Backt …' };
   if (nearPrep()) return { x: PZ_PREP.x, y: PZ_PREP.y - 230, label: 'Pizza machen' };
@@ -4676,6 +4703,8 @@ cv.addEventListener('pointerdown', e => { if (e.button === 2) return; const [x, 
   if (dm.on) { dmDown(x, y); return; }
   if (kz.on) { kzDown(x, y); return; }
   if (bp.on) { bpDown(x, y); return; }
+  if (si.on) { siDown(x, y); return; }
+  if (smDown(x, y)) return;
   if (race.on) { raceDown(x, y); return; }
   if (dinerBtnClick(x, y)) return;
   if (wk.on) { workDown(x, y); return; }
@@ -5622,6 +5651,7 @@ const ADMIN = {
     ['Big Bobos Büro', '#8a1a2a', tpTo('bbbuero', [600, 760])],
     ['Plantage', '#3f8a2a', tpTo('plantage', [200, 780])],
     ['Wilder Westen', '#c08040', tpTo('westen', [1200, 700])],
+    ['SCP Foundation', '#3a3e46', () => { lief.keller = true; lief.scp = true; saveLief(); gartenSetup(); tpTo('scp_safe', [0, 720])(); }],
     ['Animatronic Diner', '#e03a48', () => { lief.diner = true; saveLief(); tpTo('diner', [200, 720])(); }],
     ['Geheime Tür (Wüste)', '#d8a060', tpTo('wildnis', [-26300, 3460])],
     ['Mine', '#5a4a3a', tpTo('mine', [600, 720])],
@@ -5692,7 +5722,7 @@ const APPS = [
   { id: 'einst', name: 'Optionen', col: '#4b5563' },
 ];
 setTimeout(() => { if (dw.access && !APPS.some(a => a.id === 'darkweb')) APPS.push({ id: 'darkweb', name: 'Darkweb', col: '#0b0f0c' }); });
-function canPhone() { return !fish.on && !vs.open && !kb.open && !web.open && !kal.open && !tres.on && !chase.on && !stz.on && !build.on && !wr.open && !menu.open && !bus && !fade.dir && !shopCat.open && !wk.on && !race.on && !dn.on && !dm.on && !kz.on && !bp.on && !sleepFx && !pp.open && !bag.open; }
+function canPhone() { return !fish.on && !vs.open && !kb.open && !web.open && !kal.open && !tres.on && !chase.on && !stz.on && !build.on && !wr.open && !menu.open && !bus && !fade.dir && !shopCat.open && !wk.on && !race.on && !dn.on && !dm.on && !kz.on && !bp.on && !si.on && !sleepFx && !pp.open && !bag.open; }
 function togglePhone(on) { if (mmo.on && (on ?? !phone.open)) { phone.open = false; if (!MM.link) mmoMainMenu(); return; } phone.open = on ?? !phone.open; phone.app = null; if (phone.open) resetLock(); keys.clear(); joy.on = false; }
 function appRect(i) { const s = phoneScreen(), cols = 3, cw = (s.w - 40) / cols; return { x: s.x + 20 + (i % cols) * cw + (cw - 92) / 2, y: s.y + 230 + Math.floor(i / cols) * 140, w: 92, h: 92 }; }
 function openApp(id) {
@@ -6058,6 +6088,7 @@ const WEB_ITEMS = [
   { id: 'kralarm', cat: 'haus', name: 'Profit-Alarm', price: 20000, desc: ['Krypto: Ziel-Plus', 'wird direkt angezeigt'], once: true },
   { id: 'tierhaus2', cat: 'haus', name: 'Tierhaus 2. Stock', price: 30000, desc: ['Das Tierhaus wird', 'zweistöckig'], once: true, needs: 'tierhaus' },
   { id: 'keller', cat: 'haus', name: 'Untergrund-Basis', price: 75000, desc: ['Ein Keller unter dem', 'Tierhaus – deine Basis'], once: true, needs: 'tierhaus' },
+  { id: 'scp', cat: 'haus', name: 'SCP Foundation', price: 25000000, desc: ['Geheime Anlage unter deiner Basis:', '3 Etagen voller SCPs –', 'fang sie in Einsätzen ein!'], once: true, needs: 'keller' },
   { id: 'diner', cat: 'haus', name: 'Animatronic Diner', price: 3000000, desc: ['Eine Pizzeria in der Wüste', 'links hinter der Wüstenstraße –', 'mit Ofen, Gästen und Nachtschichten'], once: true },
   { id: 'plantage', cat: 'haus', name: 'Geheime Plantage', price: 1000000, desc: ['Versteckter Raum in der Basis:', 'Kraut anbauen, am Schwarzmarkt', 'teuer verkaufen'], once: true, needs: 'keller' },
   { id: 'ptisch2', cat: 'haus', name: 'Pflanzkasten 2', price: 600000, desc: ['Ein zweiter Kasten', 'in der Plantage'], once: true, needs: 'plantage' },
@@ -6160,7 +6191,7 @@ function webOrder(it) {
     for (const nd of [it.needs, it.needs2]) if (nd && !lief[nd]) { web.msg = 'Dafür brauchst du zuerst: ' + WEB_ITEMS.find(w => w.id === nd).name; web.msgT = 2.5; return; }
     if (webHave(it) < it.price) { web.msg = webCur(it) === 'bar' ? 'Zu wenig Bargeld' : 'Zu wenig Geld auf dem Konto'; web.msgT = 2; return; }
     webPay(it); lief[it.id] = true; saveLief(); gartenSetup();
-    web.msg = it.id === 'diner' ? 'Dein Diner steht jetzt in der Wüste – über die Wüstenstraße ganz nach links!' : it.id === 'plantage' ? 'Die Tür zur Plantage ist ganz rechts in der Untergrund-Basis!' : it.id === 'einzahlautomat' ? 'Der Automat steht im Gartenhaus – zahl dein Bargeld ein!' : it.id === 'geldwaesche' ? 'Der Automat wäscht jetzt jede Stunde dein Bargeld (10 % Gebühr).' : it.id === 'bobgear' ? 'Der Bobgear liegt im Gartenhaus – setz ihn auf!' : /^ziegelmaschine\d/.test(it.id) ? 'Eine weitere Ziegelstein-Maschine steht jetzt im Keller!' : it.id.startsWith('zmspeed') ? 'Die Brennöfen laufen jetzt schneller!' : it.id === 'zmlimit' ? 'Die Paletten fassen jetzt 150 Ziegel!' : it.id.startsWith('zmmulti') ? 'Die Maschinen machen jetzt ' + zmMul() + ' Ziegel auf einmal!' : it.id === 'garten' ? 'Der Garten gehört dir! Geh im Haus ganz nach unten (unter den pinken Raum).' : it.id === 'maid' ? 'Deine Maid wartet im Garten beim Haustier-Haus!' : it.id === 'maid2' ? 'Die Maid sammelt jetzt auch die Goldkacke ein!' : it.id === 'feld' ? 'Dein Gemüsefeld ist links im Garten!' : it.id === 'lv3gold' ? 'Ab jetzt macht auch Futter Lv3 Goldkacke!' : it.id === 'kalender' ? 'Der Kalender hängt jetzt im Garten an der Hauswand!' : it.id === 'paesse' ? 'Pässe freigeschaltet! Schau in den Kalender im Garten – der Bob-Pass ist dabei.' : it.id === 'auto' ? 'Der Autoklicker läuft: alle 5 Sekunden +1 €!' : it.id === 'dwconn' ? 'Darkweb-Connection steht: Ab jetzt ist jedes Einkommen 1,5× so viel!' : it.id === 'lohn5' ? 'Ab jetzt bekommst du bei jedem Job den 5-fachen Stundenlohn!' : it.id === 'minetief' ? 'In der Mine geht es jetzt rechts tiefer – in einen langen Stollen voller Edelsteine!' : it.id === 'lore' ? 'Die Lore fährt jetzt durch die Mine und verkauft regelmäßig all deine Erze!' : it.id === 'gartenxl' ? 'Dein Garten ist jetzt riesig – nach unten, links und rechts!' : it.id === 'mine' ? 'Die Mine ist offen! Ganz unten links im Garten.' : /^mwt?\d$/.test(it.id) ? 'Ein neuer Minenarbeiter baut jetzt Erze für dich ab!' : it.id === 'mbdiener' ? 'Dein Angestellter holt ab jetzt jeden Montag die Miete für dich ab!' : it.id === 'mbkarte' ? 'Mit dem Kartengerät kommt die Miete jetzt direkt aufs Konto!' : it.id === 'mitbewohner' ? 'Dein Mitbewohner wohnt jetzt im orangen Raum! Hol jeden Montag die Miete ab.' : it.id === 'eisenangel' ? 'Deine Eisen-Angel zieht jetzt auch Geldsäcke aus dem Teich!' : it.id.startsWith('fluck') ? 'Dein Fischglück ist gestiegen!' : it.id === 'angel' ? 'Du hast jetzt eine Angel! Geh im großen Garten zum Teich und drück E.' : it.id === 'fischer' ? 'Der Fischer steht jetzt rechts neben dem Teich und kauft deine Fische!' : it.id === 'geldchance' ? 'Ab jetzt tauchen im Garten Samen auf – mit viel höherer Chance auf Geldsamen!' : it.id === 'gold5' ? 'Ab jetzt ist jede Goldkacke 5× so viel wert!' : it.id === 'goldvoll' ? 'Alle Gold-Rezepte halten jetzt so lang wie Lv4!' : it.id === 'lv1gold' ? 'Jetzt macht sogar Futter Lv1 Goldkacke!' : it.id === 'lv2gold' ? 'Jetzt macht auch Futter Lv2 Goldkacke!' : it.id === 'sprinkler' ? 'Die Sprinkler gießen jetzt Feld und Töpfe – gegossene Pflanzen wachsen doppelt so schnell!' : it.id === 'abot' ? 'Dein Gärtner ist im Garten! Sprich ihn an und erlaube ihm Samen.' : it.id === 'abot2' ? 'Der Meister-Gärtner erntet jetzt im Garten – die Pflanzen wachsen ab 25 % weiter!' : it.id === 'tagliefer' ? 'Der Pflanzen-Lieferant kommt ab jetzt jeden Tag um 18 Uhr und kauft alle deine Pflanzen – bar auf die Hand!' : it.id === 'botaniker2' ? 'Der Meister-Botaniker erntet jetzt im Botanik-Haus – die Pflanzen wachsen ab 25 % einfach weiter!' : it.id === 'botaniker' ? 'Der Botaniker ist im Botanik-Haus! Sprich ihn an und erlaube ihm Samen.' : it.id === 'gartengross' ? 'Dein Garten ist jetzt viel größer – lauf mal ganz nach unten!' : it.id === 'botanik' ? 'Das Botanik-Haus steht unten im Garten!' : it.id === 'toepfe' ? 'Vorne am Tierhaus stehen jetzt 6 große Pflanztöpfe!' : it.id === 'auto6' || it.id === 'auto7' ? 'Der Autoklicker ist jetzt noch schneller!' : it.id === 'klick10' || it.id === 'klick15' ? 'Jeder Klick aufs Tier bringt jetzt ' + (it.id === 'klick10' ? 10 : 15) + ' €!' : it.id === 'klickbank' ? 'Ab jetzt geht das Klick-Geld direkt aufs Konto!' : it.id === 'auto5' ? 'Der Autoklicker klickt jetzt jede Sekunde!' : it.id === 'klick5' ? 'Jeder Klick aufs Tier bringt jetzt 5 €!' : it.id === 'klick3' ? 'Jeder Klick aufs Tier bringt jetzt 3 €!' : it.id === 'auto4' ? 'Der Autoklicker klickt jetzt alle 2 Sekunden!' : it.id === 'auto3' ? 'Der Autoklicker klickt jetzt alle 3 Sekunden!' : it.id === 'pet2' ? 'Du kannst jetzt 2 Tiere gleichzeitig haben! Wähl Tier 2 am Tierbett.' : it.id === 'maidb' ? 'Deine zweite Maid ist da – zusammen sind sie doppelt so schnell!' : it.id.startsWith('cz_') ? it.name + ' gehört jetzt zu deinem Clipz-Team!' : it.id.startsWith('server') ? 'Dein Server läuft oben im Tierhaus! Er mint BitBob und bottet deine Clipz-Videos.' : it.id === 'investor' ? 'Dein Investor sitzt oben im Tierhaus! Wähl in der Krypto-App bei jeder Währung „Investor: an“.' : it.id === 'haendler' ? 'Dein Krypto-Händler sitzt oben im Tierhaus am PC!' : it.id === 'bigbobo' ? 'Big Bobo hat sein Büro hinter dem Tresor im Keller bezogen. Er kümmert sich jetzt um deine Ziegel …' : it.id === 'ziegelmaschine' ? 'Die Ziegelstein-Maschine läuft jetzt im Keller!' : it.id === 'keller' ? 'Unter dem Tierhaus gibt es jetzt deine Untergrund-Basis! Die Treppe ist drinnen.' : it.id === 'tierhaus2' ? 'Das Tierhaus hat jetzt einen 2. Stock! Die Treppe ist drinnen links.' : it.id === 'kralarm' ? 'Profit-Alarm freigeschaltet! Stell dein Ziel in der Krypto-App bei jeder Währung ein.' : it.id === 'tierhaus' ? 'Das Tierhaus steht im Garten! Tiere, Napf, Klo, Maid und Kalender sind umgezogen.' : it.id === 'auto2' ? 'Der Autoklicker klickt jetzt alle 4 Sekunden!' : it.id === 'klick2' ? 'Jeder Klick bringt jetzt 2 €!' : it.id === 'klick' ? 'Klick dein Tier an: +1 € pro Klick! Infos jetzt mit Rechtsklick.' : it.id === 'klo' ? 'Das goldene Klo steht neben dem Haustier-Haus – jede Goldkacke +10 €!' : it.name + ' steht jetzt in deinem Garten!'; web.msgT = 5; return;
+    web.msg = it.id === 'scp' ? 'Die Tür zur SCP Foundation ist ganz rechts in der Untergrund-Basis!' : it.id === 'diner' ? 'Dein Diner steht jetzt in der Wüste – über die Wüstenstraße ganz nach links!' : it.id === 'plantage' ? 'Die Tür zur Plantage ist ganz rechts in der Untergrund-Basis!' : it.id === 'einzahlautomat' ? 'Der Automat steht im Gartenhaus – zahl dein Bargeld ein!' : it.id === 'geldwaesche' ? 'Der Automat wäscht jetzt jede Stunde dein Bargeld (10 % Gebühr).' : it.id === 'bobgear' ? 'Der Bobgear liegt im Gartenhaus – setz ihn auf!' : /^ziegelmaschine\d/.test(it.id) ? 'Eine weitere Ziegelstein-Maschine steht jetzt im Keller!' : it.id.startsWith('zmspeed') ? 'Die Brennöfen laufen jetzt schneller!' : it.id === 'zmlimit' ? 'Die Paletten fassen jetzt 150 Ziegel!' : it.id.startsWith('zmmulti') ? 'Die Maschinen machen jetzt ' + zmMul() + ' Ziegel auf einmal!' : it.id === 'garten' ? 'Der Garten gehört dir! Geh im Haus ganz nach unten (unter den pinken Raum).' : it.id === 'maid' ? 'Deine Maid wartet im Garten beim Haustier-Haus!' : it.id === 'maid2' ? 'Die Maid sammelt jetzt auch die Goldkacke ein!' : it.id === 'feld' ? 'Dein Gemüsefeld ist links im Garten!' : it.id === 'lv3gold' ? 'Ab jetzt macht auch Futter Lv3 Goldkacke!' : it.id === 'kalender' ? 'Der Kalender hängt jetzt im Garten an der Hauswand!' : it.id === 'paesse' ? 'Pässe freigeschaltet! Schau in den Kalender im Garten – der Bob-Pass ist dabei.' : it.id === 'auto' ? 'Der Autoklicker läuft: alle 5 Sekunden +1 €!' : it.id === 'dwconn' ? 'Darkweb-Connection steht: Ab jetzt ist jedes Einkommen 1,5× so viel!' : it.id === 'lohn5' ? 'Ab jetzt bekommst du bei jedem Job den 5-fachen Stundenlohn!' : it.id === 'minetief' ? 'In der Mine geht es jetzt rechts tiefer – in einen langen Stollen voller Edelsteine!' : it.id === 'lore' ? 'Die Lore fährt jetzt durch die Mine und verkauft regelmäßig all deine Erze!' : it.id === 'gartenxl' ? 'Dein Garten ist jetzt riesig – nach unten, links und rechts!' : it.id === 'mine' ? 'Die Mine ist offen! Ganz unten links im Garten.' : /^mwt?\d$/.test(it.id) ? 'Ein neuer Minenarbeiter baut jetzt Erze für dich ab!' : it.id === 'mbdiener' ? 'Dein Angestellter holt ab jetzt jeden Montag die Miete für dich ab!' : it.id === 'mbkarte' ? 'Mit dem Kartengerät kommt die Miete jetzt direkt aufs Konto!' : it.id === 'mitbewohner' ? 'Dein Mitbewohner wohnt jetzt im orangen Raum! Hol jeden Montag die Miete ab.' : it.id === 'eisenangel' ? 'Deine Eisen-Angel zieht jetzt auch Geldsäcke aus dem Teich!' : it.id.startsWith('fluck') ? 'Dein Fischglück ist gestiegen!' : it.id === 'angel' ? 'Du hast jetzt eine Angel! Geh im großen Garten zum Teich und drück E.' : it.id === 'fischer' ? 'Der Fischer steht jetzt rechts neben dem Teich und kauft deine Fische!' : it.id === 'geldchance' ? 'Ab jetzt tauchen im Garten Samen auf – mit viel höherer Chance auf Geldsamen!' : it.id === 'gold5' ? 'Ab jetzt ist jede Goldkacke 5× so viel wert!' : it.id === 'goldvoll' ? 'Alle Gold-Rezepte halten jetzt so lang wie Lv4!' : it.id === 'lv1gold' ? 'Jetzt macht sogar Futter Lv1 Goldkacke!' : it.id === 'lv2gold' ? 'Jetzt macht auch Futter Lv2 Goldkacke!' : it.id === 'sprinkler' ? 'Die Sprinkler gießen jetzt Feld und Töpfe – gegossene Pflanzen wachsen doppelt so schnell!' : it.id === 'abot' ? 'Dein Gärtner ist im Garten! Sprich ihn an und erlaube ihm Samen.' : it.id === 'abot2' ? 'Der Meister-Gärtner erntet jetzt im Garten – die Pflanzen wachsen ab 25 % weiter!' : it.id === 'tagliefer' ? 'Der Pflanzen-Lieferant kommt ab jetzt jeden Tag um 18 Uhr und kauft alle deine Pflanzen – bar auf die Hand!' : it.id === 'botaniker2' ? 'Der Meister-Botaniker erntet jetzt im Botanik-Haus – die Pflanzen wachsen ab 25 % einfach weiter!' : it.id === 'botaniker' ? 'Der Botaniker ist im Botanik-Haus! Sprich ihn an und erlaube ihm Samen.' : it.id === 'gartengross' ? 'Dein Garten ist jetzt viel größer – lauf mal ganz nach unten!' : it.id === 'botanik' ? 'Das Botanik-Haus steht unten im Garten!' : it.id === 'toepfe' ? 'Vorne am Tierhaus stehen jetzt 6 große Pflanztöpfe!' : it.id === 'auto6' || it.id === 'auto7' ? 'Der Autoklicker ist jetzt noch schneller!' : it.id === 'klick10' || it.id === 'klick15' ? 'Jeder Klick aufs Tier bringt jetzt ' + (it.id === 'klick10' ? 10 : 15) + ' €!' : it.id === 'klickbank' ? 'Ab jetzt geht das Klick-Geld direkt aufs Konto!' : it.id === 'auto5' ? 'Der Autoklicker klickt jetzt jede Sekunde!' : it.id === 'klick5' ? 'Jeder Klick aufs Tier bringt jetzt 5 €!' : it.id === 'klick3' ? 'Jeder Klick aufs Tier bringt jetzt 3 €!' : it.id === 'auto4' ? 'Der Autoklicker klickt jetzt alle 2 Sekunden!' : it.id === 'auto3' ? 'Der Autoklicker klickt jetzt alle 3 Sekunden!' : it.id === 'pet2' ? 'Du kannst jetzt 2 Tiere gleichzeitig haben! Wähl Tier 2 am Tierbett.' : it.id === 'maidb' ? 'Deine zweite Maid ist da – zusammen sind sie doppelt so schnell!' : it.id.startsWith('cz_') ? it.name + ' gehört jetzt zu deinem Clipz-Team!' : it.id.startsWith('server') ? 'Dein Server läuft oben im Tierhaus! Er mint BitBob und bottet deine Clipz-Videos.' : it.id === 'investor' ? 'Dein Investor sitzt oben im Tierhaus! Wähl in der Krypto-App bei jeder Währung „Investor: an“.' : it.id === 'haendler' ? 'Dein Krypto-Händler sitzt oben im Tierhaus am PC!' : it.id === 'bigbobo' ? 'Big Bobo hat sein Büro hinter dem Tresor im Keller bezogen. Er kümmert sich jetzt um deine Ziegel …' : it.id === 'ziegelmaschine' ? 'Die Ziegelstein-Maschine läuft jetzt im Keller!' : it.id === 'keller' ? 'Unter dem Tierhaus gibt es jetzt deine Untergrund-Basis! Die Treppe ist drinnen.' : it.id === 'tierhaus2' ? 'Das Tierhaus hat jetzt einen 2. Stock! Die Treppe ist drinnen links.' : it.id === 'kralarm' ? 'Profit-Alarm freigeschaltet! Stell dein Ziel in der Krypto-App bei jeder Währung ein.' : it.id === 'tierhaus' ? 'Das Tierhaus steht im Garten! Tiere, Napf, Klo, Maid und Kalender sind umgezogen.' : it.id === 'auto2' ? 'Der Autoklicker klickt jetzt alle 4 Sekunden!' : it.id === 'klick2' ? 'Jeder Klick bringt jetzt 2 €!' : it.id === 'klick' ? 'Klick dein Tier an: +1 € pro Klick! Infos jetzt mit Rechtsklick.' : it.id === 'klo' ? 'Das goldene Klo steht neben dem Haustier-Haus – jede Goldkacke +10 €!' : it.name + ' steht jetzt in deinem Garten!'; web.msgT = 5; return;
   }
   if (webHave(it) < it.price) { web.msg = webCur(it) === 'bar' ? 'Zu wenig Bargeld' : 'Zu wenig Geld auf dem Konto'; web.msgT = 2; return; }
   webPay(it);
@@ -7489,6 +7520,208 @@ function drawGuardWueste(list) { const p = guardWalkPos(); if (!p) return; const
 function drawGuardOffice(cx) { if (!guardIn()) return; const t = performance.now() / 1000, k = 0.62;
   drawGuardFig(cx + 20, FLOOR - 112, k, Math.sin(t * 0.7) * 0.6, 0);
   g.save(); g.fillStyle = 'rgba(255,250,200,.16)'; const a = Math.sin(t * 0.9) * 0.9; g.translate(cx + 60, FLOOR - 200); g.rotate(a); g.beginPath(); g.moveTo(0, 0); g.lineTo(420, -90); g.lineTo(420, 90); g.closePath(); g.fill(); g.restore(); }
+// ---------- SCP Foundation (unter der Untergrund-Basis) ----------
+const scpS = { caught: {}, wins: 0 }; try { Object.assign(scpS, JSON.parse(localStorage.getItem('bob-scp') || '{}')); } catch (e) {}
+function saveScp() { try { localStorage.setItem('bob-scp', JSON.stringify(scpS)); } catch (e) {} }
+let SCP_DOOR = 2300;
+const SCP_LVL = [{ k: 'Safe', c: '#2fb04a', d: '#1a6a2a', room: 'scp_safe' }, { k: 'Euclid', c: '#ff8a1a', d: '#a05010', room: 'scp_euclid' }, { k: 'Keter', c: '#e0302a', d: '#8a1414', room: 'scp_keter' }];
+const SCP_DOORS = [300, 750, 1200, 1650];
+const SCPS = {
+  '999': { lvl: 0, x: 300, name: 'Das Kitzelmonster', reward: 2000000, goal: 'Fang den Glibber 3-mal (hinlaufen + E) – 60 Sekunden!',
+    desc: ['Ein großer orangener Glibber-Klumpen.', 'Extrem freundlich: kitzelt jeden, der ihm', 'zu nahe kommt, und macht gute Laune.', 'Ungefährlich – aber sehr schwer festzuhalten.'] },
+  '131': { lvl: 0, x: 750, name: 'Die Augen-Pods', reward: 3000000, goal: 'Schnapp dir beide Pods (einfach berühren) – 60 Sekunden!',
+    desc: ['Zwei kleine tropfenförmige Wesen', 'mit je einem riesigen Auge.', 'Neugierig und harmlos, aber blitzschnell.', 'Sie flüchten, sobald man ihnen zu nahe kommt.'] },
+  '173': { lvl: 1, x: 300, name: 'Die Statue', reward: 10000000, goal: 'Leg alle 3 Schalter um (E). Schau sie an – und blinzle mit Leertaste!',
+    desc: ['Eine Figur aus Beton mit aufgesprühtem Gesicht.', 'Sie bewegt sich nur, wenn niemand hinsieht –', 'dann aber unglaublich schnell.', 'Nie wegschauen. Und vorsichtig blinzeln!'] },
+  '049': { lvl: 1, x: 750, name: 'Der Pestdoktor', reward: 12000000, goal: 'Triff ihn 6-mal mit Betäubungspfeilen (Leertaste). Nicht berühren lassen!',
+    desc: ['Eine Gestalt im schwarzen Gewand', 'mit weißer Schnabelmaske.', 'Glaubt, er müsse eine "Seuche" heilen –', 'seine Berührung ist extrem gefährlich.'] },
+  '682': { lvl: 2, x: 300, name: 'Die unzerstörbare Echse', reward: 50000000, big: true, goal: 'Lock sie unter die Säuretanks und zieh den Hebel (E)! Achtung vor Sprints!',
+    desc: ['Ein riesiges, extrem feindseliges Reptil.', 'Heilt sich in Sekunden von jeder Wunde.', 'Kann nicht getötet werden – nur mit Säure', 'geschwächt und wieder eingesperrt.'] },
+};
+function scpLvlOf(R) { return R && R.kind === 'scp' ? R.lvl : -1; }
+function scpOnFloor(l) { return SCP_DOORS.map(x => { const id = Object.keys(SCPS).find(k => SCPS[k].lvl === l && SCPS[k].x === x); return { x, id }; }); }
+function scpSetup() { ROOMS.keller.arches = ROOMS.keller.arches.filter(a => a.to !== 'scp_safe'); if (lief.scp) { ROOMS.keller.wide[1] += 380; SCP_DOOR = ROOMS.keller.wide[1] - 200; ROOMS.keller.arches.push({ x: SCP_DOOR, to: 'scp_safe', ax: -150, label: 'SCP' }); ROOMS.scp_safe.arches[0].ax = SCP_DOOR; } }
+// ---- Zeichnungen der SCPs (eigene Modelle) ----
+function scpDraw(id, x, y, s, st) { const t = performance.now() / 1000; g.save(); g.translate(x, y); g.scale(s, s); g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = LINE;
+  if (id === '999') { const w = 1 + Math.sin(t * 6) * 0.06; g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(0, 4, 90, 18, 0, 0, 7); g.fill();
+    g.fillStyle = '#ff9a2a'; g.beginPath(); g.moveTo(-90 * w, 0); g.bezierCurveTo(-100 * w, -120 / w, 100 * w, -120 / w, 90 * w, 0); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,.4)'; g.beginPath(); g.ellipse(-30, -70 / w, 18, 10, -0.5, 0, 7); g.fill();
+    g.fillStyle = '#111'; g.beginPath(); g.arc(-22, -50 / w, 7, 0, 7); g.arc(22, -50 / w, 7, 0, 7); g.fill(); g.lineWidth = 5; g.beginPath(); g.arc(0, -34 / w, 20, 0.2, Math.PI - 0.2); g.stroke();
+    g.fillStyle = '#ffb05a'; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(-60 + i * 55, -10 - (i % 2) * 8, 10, 0, 7); g.fill(); } }
+  else if (id === '131a' || id === '131b') { const c = id === '131a' ? '#ffd23a' : '#3a9aff'; g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(0, 4, 34, 8, 0, 0, 7); g.fill();
+    g.fillStyle = '#333'; g.beginPath(); g.arc(0, -8, 9, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = c; g.beginPath(); g.moveTo(0, -110); g.bezierCurveTo(30, -70, 40, -40, 34, -26); g.arc(0, -30, 34, 0.1, Math.PI - 0.1); g.bezierCurveTo(-40, -40, -30, -70, 0, -110); g.fill(); g.stroke();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(0, -40, 19, 0, 7); g.fill(); g.stroke(); const lx = st && st.look || 0; g.fillStyle = '#111'; g.beginPath(); g.arc(lx * 6, -40, 8, 0, 7); g.fill(); }
+  else if (id === '173') { g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(0, 4, 60, 14, 0, 0, 7); g.fill();
+    g.fillStyle = '#b8ad98'; g.beginPath(); g.moveTo(-40, 0); g.lineTo(-46, -150); g.quadraticCurveTo(-50, -190, -30, -200); g.lineTo(30, -200); g.quadraticCurveTo(50, -190, 46, -150); g.lineTo(40, 0); g.closePath(); g.fill(); g.stroke();
+    g.beginPath(); g.ellipse(0, -232, 34, 38, 0, 0, 7); g.fill(); g.stroke(); g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 3; g.beginPath(); g.moveTo(-30, -120); g.lineTo(-10, -100); g.moveTo(20, -60); g.lineTo(32, -40); g.stroke();
+    g.strokeStyle = '#2a9a3a'; g.lineWidth = 6; g.beginPath(); g.arc(-12, -240, 7, 0, 7); g.stroke(); g.strokeStyle = '#c02a2a'; g.beginPath(); g.arc(12, -240, 7, 0, 7); g.stroke(); g.beginPath(); g.moveTo(-14, -216); g.quadraticCurveTo(0, -208, 14, -216); g.stroke();
+    g.fillStyle = 'rgba(200,40,40,.6)'; g.beginPath(); g.moveTo(-30, -160); g.lineTo(-6, -140); g.lineTo(-24, -120); g.fill(); g.strokeStyle = LINE; }
+  else if (id === '049') { const wob = st && st.walk ? Math.sin(t * 8) * 4 : 0; g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(0, 4, 60, 14, 0, 0, 7); g.fill();
+    g.fillStyle = '#1e1a22'; g.beginPath(); g.moveTo(-56, 0); g.lineTo(-38, -170); g.lineTo(38, -170); g.lineTo(56, 0); g.closePath(); g.fill(); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -160); g.lineTo(0 + wob, 0); g.stroke(); g.strokeStyle = LINE; g.lineWidth = 5;
+    g.fillStyle = '#2a2430'; g.beginPath(); g.ellipse(0, -205, 44, 42, 0, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#efe8d8'; g.beginPath(); g.ellipse(4, -200, 30, 30, 0, 0, 7); g.fill(); g.stroke();
+    const f = st && st.f || -1; g.beginPath(); g.moveTo(10 * f, -196); g.quadraticCurveTo(70 * f, -186, 80 * f, -160); g.quadraticCurveTo(50 * f, -176, 10 * f, -180); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#111'; g.beginPath(); g.arc(-10 + 6 * f, -208, 6, 0, 7); g.arc(12 + 6 * f, -208, 6, 0, 7); g.fill();
+    g.fillStyle = '#1e1a22'; g.beginPath(); g.ellipse(0, -244, 50, 10, 0, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.roundRect(-30, -284, 60, 40, 6); g.fill(); g.stroke();
+    g.fillStyle = '#8a6a3a'; g.beginPath(); g.roundRect(30 * f - 14, -90, 28, 34, 4); g.fill(); g.stroke(); }
+  else if (id === '682') { const sw = Math.sin(t * 3) * 0.08, f = st && st.f || -1; g.scale(f, 1); g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(0, 6, 220, 30, 0, 0, 7); g.fill();
+    g.save(); g.rotate(sw); g.fillStyle = '#4a5a2a'; g.beginPath(); g.moveTo(-120, -60); g.quadraticCurveTo(-260, -40, -300, 10); g.quadraticCurveTo(-240, -10, -120, -20); g.fill(); g.stroke(); g.restore();
+    for (const lx of [-90, -30, 50, 110]) { g.fillStyle = '#3a4820'; g.beginPath(); g.roundRect(lx - 16, -50, 32, 54, 8); g.fill(); g.stroke(); g.fillStyle = '#ddd'; for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(lx - 14 + k * 11, 4); g.lineTo(lx - 10 + k * 11, 14); g.lineTo(lx - 6 + k * 11, 4); g.fill(); } }
+    g.fillStyle = '#5a6a30'; g.beginPath(); g.ellipse(0, -80, 150, 62, 0, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = '#3a4a1a'; for (let k = 0; k < 6; k++) { g.beginPath(); g.moveTo(-100 + k * 38, -136); g.lineTo(-88 + k * 38, -164); g.lineTo(-76 + k * 38, -134); g.fill(); g.stroke(); }
+    g.strokeStyle = '#8a2a1a'; g.lineWidth = 4; g.beginPath(); g.moveTo(-60, -100); g.lineTo(-20, -60); g.moveTo(40, -110); g.lineTo(70, -70); g.stroke(); g.strokeStyle = LINE; g.lineWidth = 5;
+    g.fillStyle = '#5a6a30'; g.beginPath(); g.moveTo(120, -110); g.quadraticCurveTo(220, -130, 250, -90); g.lineTo(250, -60); g.quadraticCurveTo(200, -40, 120, -50); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#7a1a10'; g.beginPath(); g.moveTo(160, -62); g.lineTo(250, -66); g.lineTo(250, -58); g.lineTo(160, -52); g.fill(); g.fillStyle = '#fff'; for (let k = 0; k < 6; k++) { g.beginPath(); g.moveTo(166 + k * 14, -62); g.lineTo(172 + k * 14, -54); g.lineTo(178 + k * 14, -62); g.fill(); }
+    g.fillStyle = '#ffdd2a'; g.save(); g.shadowColor = '#ff3a1a'; g.shadowBlur = 16; g.beginPath(); g.ellipse(200, -100, 12, 7, 0, 0, 7); g.fill(); g.restore(); g.fillStyle = '#111'; g.fillRect(198, -106, 4, 12); }
+  g.restore(); }
+// ---- Etagen zeichnen ----
+function drawScpFloor(R) { const L = SCP_LVL[R.lvl], t = performance.now() / 1000;
+  g.fillStyle = '#5a5e66'; g.fillRect(XL, 0, VW, FLOOR); g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 3;
+  for (let x = Math.floor(XL / 160) * 160; x < XR; x += 160) { g.beginPath(); g.moveTo(x, 40); g.lineTo(x, FLOOR - 90); g.stroke(); }
+  g.fillStyle = '#3a3e46'; g.fillRect(XL, 0, VW, 40); for (let x = Math.floor(XL / 300) * 300 + 150; x < XR; x += 300) { const fl = Math.sin(t * 13 + x) > 0.97 ? 0.3 : 1; g.fillStyle = `rgba(240,250,255,${fl})`; g.fillRect(x - 60, 34, 120, 10); g.fillStyle = `rgba(240,250,255,${0.06 * fl})`; g.beginPath(); g.moveTo(x - 60, 44); g.lineTo(x + 60, 44); g.lineTo(x + 160, FLOOR); g.lineTo(x - 160, FLOOR); g.closePath(); g.fill(); }
+  g.fillStyle = L.c; g.fillRect(XL, FLOOR - 90, VW, 26); g.fillStyle = '#2a2e34'; g.fillRect(XL, FLOOR - 64, VW, 64);
+  for (let x = Math.floor(XL / 60) * 60; x < XR; x += 60) { g.fillStyle = '#e8c23a'; g.beginPath(); g.moveTo(x, FLOOR - 64); g.lineTo(x + 30, FLOOR - 64); g.lineTo(x + 10, FLOOR - 48); g.lineTo(x - 20, FLOOR - 48); g.closePath(); g.fill(); }
+  // Etagen-Schild
+  g.save(); g.fillStyle = L.c; g.strokeStyle = LINE; g.lineWidth = 5; g.beginPath(); g.roundRect(880, 46, 380, 62, 10); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.font = '900 34px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(L.k.toUpperCase() + '-ETAGE', 1070, 78); g.restore();
+  // Aufzüge / Ausgang
+  for (const a of R.arches || []) { g.save(); g.lineWidth = 5; g.strokeStyle = LINE; g.fillStyle = '#2a2e34'; g.fillRect(a.x - 110, FLOOR - 290, 220, 290); g.strokeRect(a.x - 110, FLOOR - 290, 220, 290);
+    const op = Math.abs(bob.x - a.x) < 150 ? 1 : 0; a._o = (a._o || 0) + (op - (a._o || 0)) * 0.15; const ow = 86 * (1 - a._o * 0.85);
+    g.fillStyle = '#0c0d10'; g.fillRect(a.x - 90, FLOOR - 270, 180, 270); g.fillStyle = '#9aa0ab'; g.fillRect(a.x - 90, FLOOR - 270, ow, 270); g.strokeRect(a.x - 90, FLOOR - 270, ow, 270); g.fillRect(a.x + 90 - ow, FLOOR - 270, ow, 270); g.strokeRect(a.x + 90 - ow, FLOOR - 270, ow, 270);
+    g.fillStyle = '#e8d28a'; g.beginPath(); g.roundRect(a.x - 90, FLOOR - 330, 180, 36, 8); g.fill(); g.stroke(); g.fillStyle = '#3a2814'; g.font = '900 18px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(a.label, a.x, FLOOR - 311); g.restore(); }
+  // Zellen
+  for (const d of scpOnFloor(R.lvl)) { const S = d.id && SCPS[d.id], got = d.id && scpS.caught[d.id], x = d.x, big = S && S.big; g.save(); g.lineWidth = 5; g.strokeStyle = LINE;
+    const w = big ? 260 : 210; g.fillStyle = '#3a3e46'; g.fillRect(x - w / 2 - 16, FLOOR - 316, w + 32, 316); g.strokeRect(x - w / 2 - 16, FLOOR - 316, w + 32, 316);
+    g.fillStyle = '#7a808a'; g.fillRect(x - w / 2, FLOOR - 300, w, 300); g.strokeRect(x - w / 2, FLOOR - 300, w, 300); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 3; for (let k = 1; k < 4; k++) { g.beginPath(); g.moveTo(x - w / 2, FLOOR - 300 + k * 70); g.lineTo(x + w / 2, FLOOR - 300 + k * 70); g.stroke(); }
+    g.lineWidth = 5; g.strokeStyle = LINE; g.fillStyle = L.c; g.fillRect(x - w / 2, FLOOR - 90, w, 18); g.strokeRect(x - w / 2, FLOOR - 90, w, 18);
+    // Fenster
+    const wx = x - w / 2 + 25, wy = FLOOR - 270, ww = w - 50, wh = 100; g.fillStyle = '#0a0c10'; g.fillRect(wx, wy, ww, wh);
+    if (got) { g.save(); g.beginPath(); g.rect(wx, wy, ww, wh); g.clip(); g.fillStyle = 'rgba(160,200,255,.12)'; g.fillRect(wx, wy, ww, wh); if (d.id === '131') { scpDraw('131a', x - 30, wy + wh + 10, 0.7, { look: Math.sin(t) }); scpDraw('131b', x + 30, wy + wh + 10, 0.7, { look: Math.cos(t) }); } else scpDraw(d.id, x + (d.id === '049' ? Math.sin(t * 0.5) * 20 : 0), wy + wh + (d.id === '682' ? 50 : 30), d.id === '682' ? 0.5 : 0.5, { f: Math.sin(t * 0.3) > 0 ? 1 : -1 }); g.restore(); }
+    g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.moveTo(wx + 10, wy); g.lineTo(wx + 40, wy); g.lineTo(wx + 10, wy + 40); g.closePath(); g.fill(); g.strokeRect(wx, wy, ww, wh);
+    // Schild
+    const sx = x + w / 2 + 40, sy = FLOOR - 230; g.fillStyle = '#f4f4f0'; g.beginPath(); g.roundRect(sx, sy, 120, 130, 8); g.fill(); g.stroke(); g.fillStyle = S ? L.c : '#888'; g.fillRect(sx, sy, 120, 30); g.strokeRect(sx, sy, 120, 30);
+    g.fillStyle = '#fff'; g.font = '900 16px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(S ? L.k.toUpperCase() : '???', sx + 60, sy + 16);
+    g.fillStyle = '#111'; g.font = '900 20px system-ui'; g.fillText(S ? 'SCP-' + d.id : 'SCP-???', sx + 60, sy + 52); g.font = '700 12px system-ui'; g.fillText(S ? (got ? 'EINGEDÄMMT' : 'NICHT GESICHERT') : 'Unbekannt', sx + 60, sy + 78);
+    if (S) { g.fillStyle = got ? '#2fb04a' : '#e0302a'; g.beginPath(); g.arc(sx + 60, sy + 105, 9, 0, 7); g.fill(); if (!got && Math.sin(t * 5) > 0) { g.fillStyle = 'rgba(224,48,42,.35)'; g.beginPath(); g.arc(sx + 60, sy + 105, 16, 0, 7); g.fill(); } }
+    g.restore(); }
+  // Boden
+  g.fillStyle = '#4a4e56'; g.fillRect(XL, FLOOR, VW, H - FLOOR); g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = 3; for (let y = FLOOR + 60; y < H; y += 70) { g.beginPath(); g.moveTo(XL, y); g.lineTo(XR, y); g.stroke(); } for (let x = Math.floor(XL / 140) * 140; x < XR; x += 140) { g.beginPath(); g.moveTo(x, FLOOR); g.lineTo(x, H); g.stroke(); }
+  g.fillStyle = L.c; g.globalAlpha = 0.5; g.fillRect(XL, FLOOR + 140, VW, 10); g.globalAlpha = 1; g.fillStyle = LINE; g.fillRect(XL, FLOOR - 3, VW, 6); }
+function scpGuards(list, R) { const t = performance.now() / 1000; for (let k = 0; k < 2; k++) { const span = 1700, ph = (t * 70 + k * 900 + R.lvl * 300) % (2 * span), x = 100 + (ph < span ? ph : 2 * span - ph), f = ph < span ? 1 : -1, y = FLOOR + 150 + k * 130;
+  list.push({ y, f: () => drawBobFig(x, y, BASE_W / BODY.w * scaleAt(y) * 0.95, f * 0.7, Math.abs(Math.sin(t * 8)) * 5, 1, 'scp_wache', true) }); } }
+function nearScpSign() { const R = ROOMS[cur]; if (!R || R.kind !== 'scp' || fade.dir) return null; for (const d of scpOnFloor(R.lvl)) { const w = d.id && SCPS[d.id].big ? 260 : 210; if (Math.abs(bob.x - (d.x + w / 2 + 100)) < 110 && bob.y < FLOOR + 260) return d.id || '???'; } return null; }
+function drawScpKellerDoor(cx) { g.save(); g.lineWidth = 5; g.strokeStyle = LINE; const x0 = cx - 100, top = FLOOR - 270;
+  g.fillStyle = '#2a2e34'; g.fillRect(x0 - 14, top - 14, 228, 284); g.strokeRect(x0 - 14, top - 14, 228, 284); g.fillStyle = '#6a707a'; g.fillRect(x0, top, 200, 270); g.strokeRect(x0, top, 200, 270);
+  for (let x = x0; x < x0 + 200; x += 40) { g.fillStyle = '#e8c23a'; g.beginPath(); g.moveTo(x, top); g.lineTo(x + 20, top); g.lineTo(x + 4, top + 16); g.lineTo(x - 16, top + 16); g.closePath(); g.fill(); }
+  g.fillStyle = '#f4f4f0'; g.beginPath(); g.arc(cx, top + 110, 46, 0, 7); g.fill(); g.stroke(); g.strokeStyle = '#111'; g.lineWidth = 7; g.beginPath(); g.arc(cx, top + 110, 26, 0, 7); g.stroke();
+  for (let k = 0; k < 3; k++) { const a = -Math.PI / 2 + k * Math.PI * 2 / 3; g.beginPath(); g.moveTo(cx + Math.cos(a) * 44, top + 110 + Math.sin(a) * 44); g.lineTo(cx + Math.cos(a) * 30, top + 110 + Math.sin(a) * 30); g.stroke(); }
+  g.fillStyle = '#e8d28a'; g.strokeStyle = LINE; g.lineWidth = 4; g.beginPath(); g.roundRect(cx - 90, top - 56, 180, 36, 8); g.fill(); g.stroke(); g.fillStyle = '#3a2814'; g.font = '900 18px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('SCP FOUNDATION', cx, top - 37); g.restore(); }
+// ---- Info-Tafel ----
+const si = { on: false, id: null, t0: 0 };
+function scpInfo(id) { si.on = true; si.id = id; si.t0 = performance.now(); keys.clear(); joy.on = false; }
+function siBtns() { const cx = (XL + XR) / 2; return { go: { x: cx + 20, y: H - 190, w: 300, h: 80 }, zu: { x: cx - 320, y: H - 190, w: 300, h: 80 } }; }
+function siDown(x, y) { const b = siBtns(), inn = r => x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h; if (inn(b.zu)) si.on = false; else if (inn(b.go) && SCPS[si.id] && !scpS.caught[si.id]) { si.on = false; scpStart(si.id); } }
+addEventListener('keydown', e => { if (!si.on) return; const c = e.code; if (c === 'Escape' || (c === 'KeyE' && performance.now() - si.t0 > 250 && !(SCPS[si.id] && !scpS.caught[si.id]))) si.on = false; else if ((c === 'Enter' || c === 'KeyE') && performance.now() - si.t0 > 250 && SCPS[si.id] && !scpS.caught[si.id]) { si.on = false; scpStart(si.id); } e.preventDefault(); e.stopImmediatePropagation(); }, true);
+function drawScpInfo() { if (!si.on) return; const S = SCPS[si.id], L = S ? SCP_LVL[S.lvl] : { c: '#888', k: '???' }, cx = (XL + XR) / 2, w = Math.min(VW - 80, 980), x0 = cx - w / 2, t = performance.now() / 1000;
+  g.save(); g.fillStyle = 'rgba(5,8,12,.82)'; g.fillRect(XL, 0, VW, H); g.lineJoin = 'round';
+  g.fillStyle = '#f4f2ea'; g.strokeStyle = '#111'; g.lineWidth = 6; g.beginPath(); g.roundRect(x0, 40, w, H - 80, 14); g.fill(); g.stroke();
+  g.fillStyle = L.c; g.beginPath(); g.roundRect(x0, 40, w, 96, [14, 14, 0, 0]); g.fill(); g.stroke();
+  g.fillStyle = '#fff'; g.font = '900 46px system-ui'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(S ? 'SCP-' + si.id : 'SCP-???', x0 + 30, 90);
+  g.font = '900 26px system-ui'; g.textAlign = 'right'; g.fillText('KLASSE: ' + L.k.toUpperCase(), x0 + w - 30, 90);
+  if (!S) { g.fillStyle = '#333'; g.font = '800 28px system-ui'; g.textAlign = 'center'; g.fillText('Dieses SCP wurde noch nicht entdeckt.', cx, 300); g.font = '700 20px system-ui'; g.fillText('Die Zelle bleibt vorerst leer.', cx, 345); }
+  else { g.fillStyle = '#dfe2e8'; g.beginPath(); g.roundRect(x0 + 30, 160, 300, 300, 10); g.fill(); g.lineWidth = 4; g.stroke();
+    g.save(); g.beginPath(); g.rect(x0 + 30, 160, 300, 300); g.clip(); if (si.id === '131') { scpDraw('131a', x0 + 130, 420, 1.2, { look: Math.sin(t) }); scpDraw('131b', x0 + 230, 420, 1.2, { look: Math.cos(t) }); } else scpDraw(si.id, x0 + 180, si.id === '682' ? 420 : 430, si.id === '682' ? 0.6 : si.id === '999' ? 1.3 : 0.95, { f: 1 }); g.restore();
+    g.fillStyle = '#111'; g.textAlign = 'left'; g.font = '900 30px system-ui'; g.fillText(S.name, x0 + 360, 185);
+    g.font = '700 21px system-ui'; S.desc.forEach((l, k) => g.fillText(l, x0 + 360, 235 + k * 32));
+    g.font = '800 20px system-ui'; g.fillStyle = '#555'; g.fillText('Einsatz: ' + S.goal, x0 + 360, 385, w - 390); g.fillText('Belohnung: ' + money(S.reward), x0 + 360, 420);
+    const got = scpS.caught[si.id]; g.save(); g.translate(x0 + w - 150, 470); g.rotate(-0.12); g.strokeStyle = got ? '#2fb04a' : '#e0302a'; g.lineWidth = 6; g.strokeRect(-120, -32, 240, 64); g.fillStyle = got ? '#2fb04a' : '#e0302a'; g.font = '900 28px system-ui'; g.textAlign = 'center'; g.fillText(got ? 'EINGEDÄMMT' : 'FREI!', 0, 2); g.restore(); }
+  const b = siBtns(), can = S && !scpS.caught[si.id];
+  g.fillStyle = '#c8ccd4'; g.strokeStyle = '#111'; g.lineWidth = 5; g.beginPath(); g.roundRect(b.zu.x, b.zu.y, b.zu.w, b.zu.h, 10); g.fill(); g.stroke(); g.fillStyle = '#111'; g.font = '900 32px system-ui'; g.textAlign = 'center'; g.fillText('Schließen', b.zu.x + b.zu.w / 2, b.zu.y + 42);
+  g.fillStyle = can ? L.c : '#9aa0a8'; g.beginPath(); g.roundRect(b.go.x, b.go.y, b.go.w, b.go.h, 10); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.fillText(can ? 'Einfangen!' : (S ? 'Schon drin' : 'Gesperrt'), b.go.x + b.go.w / 2, b.go.y + 42);
+  g.restore(); }
+// ---- Einsätze ----
+const sm = { on: false };
+function scpStart(id) { const S = SCPS[id]; Object.assign(sm, { on: true, id, ph: 'intro', t: 0, back: cur, bx: S.x, hp: 3, inv: 0, n: 0, dir: 1, act: false, sp: false, res: null, fx: [], lim: 0, e: null, pods: null, sw: null, darts: null, vats: null, dark: 0, blink: 1 });
+  if (id === '999') Object.assign(sm, { e: { x: 1000, y: 700, vx: 300, vy: 200 }, lim: 60 });
+  if (id === '131') Object.assign(sm, { pods: [{ k: '131a', x: 900, y: 600, vx: 0, vy: 0 }, { k: '131b', x: 1200, y: 800, vx: 0, vy: 0 }], lim: 60 });
+  if (id === '173') Object.assign(sm, { e: { x: 1250, y: 700 }, blink: 1, dark: 0, sw: [{ x: -150, y: FLOOR + 70, on: false }, { x: 600, y: H - 60, on: false }, { x: 1350, y: FLOOR + 70, on: false }] });
+  if (id === '049') Object.assign(sm, { e: { x: 1250, y: 700, hp: 6, f: -1, lunge: 0, lt: 4 }, darts: [], cd: 0 });
+  if (id === '682') Object.assign(sm, { e: { x: 1200, y: 720, hp: 100, f: -1, st: 'stalk', tm: 3, tx: 0, ty: 0 }, vats: [{ x: 150, rdy: 1, pour: 0 }, { x: 600, rdy: 1, pour: 0 }, { x: 1050, rdy: 1, pour: 0 }] });
+  go('scp_arena', [-150, 720]); }
+function smEnd(win) { if (sm.res) return; sm.ph = win ? 'win' : 'lose'; sm.res = { win, t: 0 }; if (win) { const S = SCPS[sm.id]; scpS.caught[sm.id] = true; scpS.wins++; saveScp(); bank.money += S.reward; bank.log.push({ t: 'SCP-' + sm.id + ' eingedämmt', v: S.reward }); saveBank(); giveOutfit('scp_wache', 'Erster SCP-Einsatz geschafft'); } }
+function smBack() { sm.on = false; go(sm.back, [sm.bx + 200, FLOOR + 90]); }
+function smHurt() { if (sm.inv > 0) return; sm.hp--; sm.inv = 1.5; for (let i = 0; i < 12; i++) sm.fx.push({ x: bob.x, y: bob.y - 120, vx: (Math.random() - 0.5) * 500, vy: -Math.random() * 400, l: 0.6, c: '#ff3a3a' }); if (sm.hp <= 0) smEnd(false); }
+function smBounds(e, r) { const x0 = -260, x1 = 1460, y0 = FLOOR + 60, y1 = H - 30; if (e.x < x0 + r) { e.x = x0 + r; e.vx = Math.abs(e.vx || 0); } if (e.x > x1 - r) { e.x = x1 - r; e.vx = -Math.abs(e.vx || 0); } if (e.y < y0) { e.y = y0; e.vy = Math.abs(e.vy || 0); } if (e.y > y1) { e.y = y1; e.vy = -Math.abs(e.vy || 0); } }
+let smLast = performance.now();
+function scpTick() { const now = performance.now(), dt = Math.min(0.05, (now - smLast) / 1000); smLast = now; if (!sm.on) return; if (cur !== 'scp_arena' && !fade.dir) { sm.on = false; return; }
+  if (keys.has('l')) sm.dir = -1; if (keys.has('r')) sm.dir = 1; if (joy.on && Math.abs(joy.dx) > 20) sm.dir = Math.sign(joy.dx);
+  for (const p of sm.fx) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 700 * dt; p.l -= dt; } sm.fx = sm.fx.filter(p => p.l > 0);
+  sm.t += dt; if (sm.res) { sm.res.t += dt; sm.act = sm.sp = false; return; }
+  if (sm.ph === 'intro') { if (sm.t > 3) { sm.ph = 'play'; sm.t = 0; } sm.act = sm.sp = false; return; }
+  sm.inv = Math.max(0, sm.inv - dt); const d = (e) => Math.hypot(e.x - bob.x, (e.y - bob.y) * 1.4), id = sm.id, act = sm.act, sp = sm.sp; sm.act = sm.sp = false;
+  if (sm.lim && sm.t > sm.lim) return smEnd(false);
+  if (id === '999') { const e = sm.e; e.x += e.vx * dt; e.y += e.vy * dt; smBounds(e, 90); if (Math.random() < dt * 0.8) { const a = Math.random() * 6.28, sp2 = Math.hypot(e.vx, e.vy); e.vx = Math.cos(a) * sp2; e.vy = Math.sin(a) * sp2 * 0.6; }
+    if (act && d(e) < 140) { sm.n++; DSFX.kauf(); for (let i = 0; i < 16; i++) sm.fx.push({ x: e.x, y: e.y - 60, vx: (Math.random() - 0.5) * 600, vy: -Math.random() * 500, l: 0.9, c: '#ff9a2a', heart: 1 }); if (sm.n >= 3) return smEnd(true); e.x = bob.x > 600 ? -100 : 1300; e.y = 600 + Math.random() * 200; e.vx *= 1.3; e.vy *= 1.3; } }
+  if (id === '131') { for (const p of sm.pods) { if (p.got) { const k = sm.pods.indexOf(p); p.x += (bob.x - 70 - k * 60 - p.x) * dt * 5; p.y += (bob.y + 10 - p.y) * dt * 5; continue; }
+      const dd = d(p); if (dd < 340) { const a = Math.atan2(p.y - bob.y, p.x - bob.x); p.vx = Math.cos(a) * 360; p.vy = Math.sin(a) * 300; } else if (Math.random() < dt) { const a = Math.random() * 6.28; p.vx = Math.cos(a) * 120; p.vy = Math.sin(a) * 90; }
+      p.x += p.vx * dt; p.y += p.vy * dt; smBounds(p, 40); p.look = Math.sign(bob.x - p.x);
+      if (dd < 75) { p.got = true; DSFX.plopp(); if (sm.pods.every(q => q.got)) return smEnd(true); } } }
+  if (id === '173') { const e = sm.e; sm.blink -= dt / 6; if (sp || sm.blink <= 0) { sm.dark = 0.28; sm.blink = 1; const dd = d(e), j = Math.min(230, Math.max(0, dd - 60)); const a = Math.atan2(bob.y - e.y, bob.x - e.x); e.x += Math.cos(a) * j; e.y += Math.sin(a) * j / 1.4; DSFX.zisch(); }
+    sm.dark = Math.max(0, sm.dark - dt); const looking = Math.sign(e.x - bob.x) === sm.dir || Math.abs(e.x - bob.x) < 30;
+    if (!looking) { const a = Math.atan2(bob.y - e.y, bob.x - e.x); e.x += Math.cos(a) * 150 * dt; e.y += Math.sin(a) * 110 * dt; }
+    if (d(e) < 70) return smEnd(false);
+    if (act) for (const s of sm.sw) if (!s.on && Math.hypot(s.x - bob.x, s.y - bob.y) < 120) { s.on = true; sm.n++; DSFX.ding(); if (sm.n >= 3) return smEnd(true); } }
+  if (id === '049') { const e = sm.e; e.lt -= dt; if (e.lt <= 0) { e.lunge = 1; e.lt = 4 + Math.random() * 2; } e.lunge = Math.max(0, e.lunge - dt); const sp2 = e.lunge > 0 ? 330 : 140, a = Math.atan2(bob.y - e.y, bob.x - e.x); e.x += Math.cos(a) * sp2 * dt; e.y += Math.sin(a) * sp2 * 0.7 * dt; e.f = Math.sign(bob.x - e.x) || 1; smBounds(e, 50);
+    sm.cd -= dt; if (sp && sm.cd <= 0) { sm.darts.push({ x: bob.x + sm.dir * 50, y: bob.y - 110, vx: sm.dir * 950 }); sm.cd = 0.45; DSFX.klick(); }
+    for (const dt2 of sm.darts) { dt2.x += dt2.vx * dt; if (Math.abs(dt2.x - e.x) < 50 && Math.abs((dt2.y + 110) - e.y) < 90 && !dt2.hit) { dt2.hit = true; e.hp--; e.x += Math.sign(dt2.vx) * 70; DSFX.plopp(); if (e.hp <= 0) return smEnd(true); } }
+    sm.darts = sm.darts.filter(q => !q.hit && q.x > -400 && q.x < 1600); if (d(e) < 85) { smHurt(); bob.x -= Math.sign(e.x - bob.x) * 120; } }
+  if (id === '682') { const e = sm.e; e.hp = Math.min(100, e.hp + dt * 2); e.tm -= dt;
+    if (e.st === 'stalk') { const a = Math.atan2(bob.y - e.y, bob.x - e.x); e.x += Math.cos(a) * 110 * dt; e.y += Math.sin(a) * 80 * dt; e.f = Math.sign(bob.x - e.x) || 1; if (e.tm <= 0) { e.st = 'aim'; e.tm = 0.9; e.tx = bob.x; e.ty = bob.y; } }
+    else if (e.st === 'aim') { if (e.tm <= 0) { e.st = 'dash'; e.tm = 0.65; const a = Math.atan2(e.ty - e.y, e.tx - e.x); e.vx = Math.cos(a) * 950; e.vy = Math.sin(a) * 700; e.f = Math.sign(e.vx) || 1; DSFX.zisch(); } }
+    else if (e.st === 'dash') { e.x += e.vx * dt; e.y += e.vy * dt; if (e.tm <= 0) { e.st = 'stalk'; e.tm = 2.6 + Math.random() * 1.5; } }
+    smBounds(e, 160); if (Math.abs(e.x - bob.x) < 190 && Math.abs(e.y - bob.y) < 60) { smHurt(); bob.x += (bob.x > e.x ? 1 : -1) * 160; }
+    for (const v of sm.vats) { v.rdy = Math.min(1, v.rdy + dt / 5); if (v.pour > 0) { v.pour -= dt; if (!v.hit && Math.abs(e.x - v.x) < 150) { v.hit = true; e.hp -= 38; for (let i = 0; i < 20; i++) sm.fx.push({ x: e.x + (Math.random() - 0.5) * 200, y: e.y - 100, vx: (Math.random() - 0.5) * 300, vy: -Math.random() * 300, l: 0.8, c: '#9aff3a' }); if (e.hp <= 0) return smEnd(true); } } }
+    if (act) for (const v of sm.vats) if (Math.abs(v.x - bob.x) < 110 && bob.y < FLOOR + 160 && v.rdy >= 1) { v.rdy = 0; v.pour = 1; v.hit = false; DSFX.zisch(); } } }
+addEventListener('keydown', e => { if (!sm.on || cur !== 'scp_arena') return; if (sm.res && sm.res.t > 0.6 && (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space')) { smBack(); e.preventDefault(); e.stopImmediatePropagation(); return; }
+  if (e.code === 'KeyE' && !e.repeat) { sm.act = true; e.preventDefault(); e.stopImmediatePropagation(); } else if (e.code === 'Space' && !e.repeat) { sm.sp = true; e.preventDefault(); e.stopImmediatePropagation(); } else if (e.code === 'Escape' && !sm.res) { smEnd(false); e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+function smDown(x, y) { if (!sm.on || cur !== 'scp_arena') return false; if (sm.res) { if (sm.res.t > 0.6) smBack(); return true; } if (sm.id === '049' || sm.id === '173') { sm.sp = true; return true; } sm.act = true; return true; }
+function drawScpArena(R) { const t = performance.now() / 1000;
+  g.fillStyle = '#6a6e76'; g.fillRect(XL, 0, VW, FLOOR); g.fillStyle = '#5a5e66'; for (let x = Math.floor(XL / 200) * 200; x < XR; x += 200) g.fillRect(x, 40, 8, FLOOR - 40);
+  g.fillStyle = '#2a2e34'; g.fillRect(XL, FLOOR - 70, VW, 70); for (let x = Math.floor(XL / 60) * 60; x < XR; x += 60) { g.fillStyle = '#e8c23a'; g.beginPath(); g.moveTo(x, FLOOR - 70); g.lineTo(x + 30, FLOOR - 70); g.lineTo(x + 10, FLOOR - 54); g.lineTo(x - 20, FLOOR - 54); g.closePath(); g.fill(); }
+  g.save(); g.fillStyle = '#e0302a'; g.strokeStyle = LINE; g.lineWidth = 5; g.beginPath(); g.roundRect(400, 150, 400, 64, 10); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.font = '900 30px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('TESTKAMMER ' + (sm.id || ''), 600, 183); g.restore();
+  g.fillStyle = 'rgba(255,40,40,' + (0.15 + 0.15 * Math.sin(t * 6)) + ')'; for (const lx of [100, 1100]) { g.beginPath(); g.arc(lx, 70, 22, 0, 7); g.fill(); }
+  if (sm.on && sm.id === '682') for (const v of sm.vats) { g.save(); g.lineWidth = 5; g.strokeStyle = LINE; g.fillStyle = '#4a5a3a'; g.fillRect(v.x - 70, 40, 140, 110); g.strokeRect(v.x - 70, 40, 140, 110); g.fillStyle = '#9aff3a'; g.fillRect(v.x - 60, 150 - 100 * v.rdy, 120, 100 * v.rdy); g.fillStyle = '#e8c23a'; g.fillRect(v.x - 20, 150, 40, 30); g.strokeRect(v.x - 20, 150, 40, 30);
+    g.fillStyle = '#444'; g.fillRect(v.x + 80, FLOOR - 160, 20, 100); g.strokeRect(v.x + 80, FLOOR - 160, 20, 100); g.fillStyle = v.rdy >= 1 ? '#2fb04a' : '#e0302a'; g.beginPath(); g.arc(v.x + 90, FLOOR - 170, 14, 0, 7); g.fill(); g.stroke(); g.restore(); }
+  g.fillStyle = '#55595f'; g.fillRect(XL, FLOOR, VW, H - FLOOR); g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = 3; for (let y = FLOOR + 70; y < H; y += 80) { g.beginPath(); g.moveTo(XL, y); g.lineTo(XR, y); g.stroke(); } for (let x = Math.floor(XL / 160) * 160; x < XR; x += 160) { g.beginPath(); g.moveTo(x, FLOOR); g.lineTo(x, H); g.stroke(); }
+  g.fillStyle = LINE; g.fillRect(XL, FLOOR - 3, VW, 6);
+  if (sm.on && sm.id === '682') for (const v of sm.vats) if (v.pour > 0) { g.fillStyle = 'rgba(150,255,60,.55)'; g.fillRect(v.x - 22, 180, 44, H - 180); g.fillStyle = 'rgba(150,255,60,.25)'; g.beginPath(); g.ellipse(v.x, H - 120, 160, 40, 0, 0, 7); g.fill(); } }
+function scpArenaList(list) { if (!sm.on) return; const t = performance.now() / 1000, id = sm.id;
+  if (id === '999') list.push({ y: sm.e.y, f: () => scpDraw('999', sm.e.x, sm.e.y, 0.9) });
+  if (id === '131') for (const p of sm.pods) list.push({ y: p.y, f: () => scpDraw(p.k, p.x, p.y, 0.8, { look: p.look }) });
+  if (id === '173') { for (const s of sm.sw) list.push({ y: s.y, f: () => { g.save(); g.lineWidth = 4; g.strokeStyle = LINE; g.fillStyle = '#3a3e46'; g.fillRect(s.x - 30, s.y - 110, 60, 110); g.strokeRect(s.x - 30, s.y - 110, 60, 110); g.fillStyle = s.on ? '#2fb04a' : '#e0302a'; g.beginPath(); g.arc(s.x, s.y - 80, 14, 0, 7); g.fill(); g.stroke(); g.save(); g.translate(s.x, s.y - 40); g.rotate(s.on ? 0.7 : -0.7); g.fillStyle = '#ccc'; g.fillRect(-4, -36, 8, 36); g.strokeRect(-4, -36, 8, 36); g.restore(); g.restore(); } }); list.push({ y: sm.e.y, f: () => scpDraw('173', sm.e.x, sm.e.y, 0.85) }); }
+  if (id === '049') { list.push({ y: sm.e.y, f: () => scpDraw('049', sm.e.x, sm.e.y, 0.85, { f: sm.e.f, walk: 1 }) }); for (const d of sm.darts) list.push({ y: d.y + 110, f: () => { g.fillStyle = '#c8c8d0'; g.fillRect(d.x - 16, d.y - 2, 32, 4); g.fillStyle = '#e0302a'; g.fillRect(d.x - (d.vx > 0 ? 16 : -10), d.y - 5, 6, 10); } }); }
+  if (id === '682') list.push({ y: sm.e.y, f: () => { const e = sm.e; if (e.st === 'aim') { g.save(); g.strokeStyle = 'rgba(255,40,40,.6)'; g.lineWidth = 10; g.setLineDash([20, 14]); g.beginPath(); g.moveTo(e.x, e.y - 60); g.lineTo(e.tx, e.ty - 60); g.stroke(); g.restore(); } scpDraw('682', e.x + (e.st === 'aim' ? Math.sin(t * 60) * 4 : 0), e.y, 0.75, { f: e.f }); } });
+  for (const p of sm.fx) list.push({ y: 9999, f: () => { g.globalAlpha = Math.max(0, p.l); g.fillStyle = p.c; if (p.heart) { g.font = '900 26px system-ui'; g.fillText('♥', p.x, p.y); } else g.fillRect(p.x - 4, p.y - 4, 8, 8); g.globalAlpha = 1; } }); }
+function drawScpHud() { if (!sm.on || cur !== 'scp_arena') return; const S = SCPS[sm.id], L = SCP_LVL[S.lvl], cx = (XL + XR) / 2, t = performance.now() / 1000;
+  g.save(); g.lineJoin = 'round';
+  if (sm.id === '173' && sm.dark > 0) { g.fillStyle = '#000'; const k = Math.min(1, sm.dark / 0.1); g.fillRect(XL, 0, VW, H / 2 * k); g.fillRect(XL, H - H / 2 * k, VW, H / 2 * k); }
+  if (sm.inv > 0) { g.fillStyle = `rgba(255,0,0,${sm.inv * 0.2})`; g.fillRect(XL, 0, VW, H); }
+  g.fillStyle = 'rgba(15,18,24,.8)'; g.strokeStyle = L.c; g.lineWidth = 4; g.beginPath(); g.roundRect(cx - 440, 12, 880, 74, 12); g.fill(); g.stroke();
+  g.fillStyle = L.c; g.font = '900 24px system-ui'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('SCP-' + sm.id + ' · ' + L.k.toUpperCase(), cx - 420, 36);
+  g.fillStyle = '#fff'; g.font = '700 17px system-ui'; g.fillText(S.goal, cx - 420, 66, 640);
+  g.textAlign = 'right'; g.font = '900 24px system-ui';
+  if (sm.lim) g.fillText(Math.max(0, Math.ceil(sm.lim - (sm.ph === 'play' ? sm.t : 0))) + ' s', cx + 420, 36);
+  if (sm.id === '999') g.fillText(sm.n + ' / 3', cx + 420, 66); if (sm.id === '131') g.fillText(sm.pods.filter(p => p.got).length + ' / 2', cx + 420, 66); if (sm.id === '173') g.fillText(sm.n + ' / 3 Schalter', cx + 420, 36);
+  if (sm.id === '049' || sm.id === '682') { g.fillStyle = '#ff4a4a'; g.fillText('♥'.repeat(Math.max(0, sm.hp)) + '♡'.repeat(Math.max(0, 3 - sm.hp)), cx + 420, 36); }
+  if (sm.id === '049') { g.fillStyle = '#fff'; g.fillText('Treffer: ' + (6 - sm.e.hp) + ' / 6', cx + 420, 66); }
+  if (sm.id === '682') { const e = sm.e; g.fillStyle = '#333'; g.fillRect(cx + 140, 56, 280, 18); g.fillStyle = '#9aff3a'; g.fillRect(cx + 140, 56, 280 * Math.max(0, e.hp) / 100, 18); g.strokeStyle = '#fff'; g.lineWidth = 2; g.strokeRect(cx + 140, 56, 280, 18); }
+  if (sm.id === '173') { g.fillStyle = '#fff'; g.font = '800 16px system-ui'; g.textAlign = 'right'; g.fillText('Augen:', cx + 250, 66); g.fillStyle = '#333'; g.fillRect(cx + 260, 58, 160, 16); g.fillStyle = sm.blink < 0.3 ? '#e0302a' : '#7ad8ff'; g.fillRect(cx + 260, 58, 160 * sm.blink, 16); }
+  if (sm.ph === 'intro') { const n = 3 - Math.floor(sm.t); g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(XL, 100, VW, H - 100); g.fillStyle = '#fff'; g.font = '900 120px system-ui'; g.textAlign = 'center'; g.fillText(n > 0 ? n : 'LOS!', cx, H / 2); g.font = '800 24px system-ui'; g.fillText(S.goal, cx, H / 2 + 110); }
+  if (sm.res) { const w = sm.res.win; g.fillStyle = 'rgba(0,0,0,.75)'; g.fillRect(XL, 0, VW, H); g.textAlign = 'center'; g.fillStyle = w ? '#2fb04a' : '#e0302a'; g.font = '900 80px system-ui'; g.fillText(w ? 'EINGEDÄMMT!' : 'EINSATZ GESCHEITERT', cx, H / 2 - 80);
+    g.fillStyle = '#fff'; g.font = '700 26px system-ui'; g.fillText(w ? 'SCP-' + sm.id + ' ist jetzt in seiner Zelle.  +' + money(S.reward) + ' aufs Konto' : 'Versuch es nochmal – an der Tafel neben der Zelle.', cx, H / 2);
+    if (w && scpS.wins === 1) { g.fillStyle = '#ffd23a'; g.fillText('Neues Outfit: Foundation-Wache (im Kleiderschrank)', cx, H / 2 + 46); }
+    if (sm.res.t > 0.6) { g.fillStyle = '#fff'; g.font = '700 20px system-ui'; g.fillText('E / Klick: zurück zur Etage', cx, H / 2 + 110); } }
+  g.restore(); }
 // Seitenknopf + Menü im Diner
 function dinerBtn() { return { x: XR - 70, y: H / 2 - 40, r: 44 }; }
 function drawDinerBtn() {
@@ -8740,6 +8973,7 @@ function drawKeller(R) {
     g.fillStyle = '#e0b030'; g.strokeStyle = LINE; g.lineWidth = 4; g.beginPath(); g.roundRect(vx - 95, vy - 200, 190, 40, 8); g.fill(); g.stroke(); g.fillStyle = '#3a2814'; g.font = '900 19px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('BIG BOBO', vx, vy - 179);
   }
   if (lief.plantage) drawPtTuer(PT_DOOR, '→ Plantage');
+  if (lief.scp) drawScpKellerDoor(SCP_DOOR);
   // Boden (Metallplatten)
   g.fillStyle = '#3a3e46'; g.fillRect(XL, FLOOR, VW, H - FLOOR); g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = 3;
   for (let y = FLOOR + 60; y < H; y += 70) { g.beginPath(); g.moveTo(XL, y); g.lineTo(XR, y); g.stroke(); } for (let x = Math.floor(XL / 140) * 140; x < XR; x += 140) { g.beginPath(); g.moveTo(x, FLOOR); g.lineTo(x + (x - 600) * 0.5, H); g.stroke(); }
@@ -8903,6 +9137,7 @@ function gartenSetup() {
   ROOMS.keller.arches = ROOMS.keller.arches.filter(a => a.to !== 'bbbuero'); if (lief.bigbobo) ROOMS.keller.arches.push({ x: 1250, to: 'bbbuero', ax: -90, label: 'Büro' });
   ROOMS.keller.wide = [-300, Math.max(1550, ...ZMS.filter(m => lief[m.k]).map(m => m.x + 500))];
   ROOMS.keller.arches = ROOMS.keller.arches.filter(a => a.to !== 'plantage'); if (lief.plantage) { ROOMS.keller.wide[1] += 380; PT_DOOR = ROOMS.keller.wide[1] - 200; ROOMS.keller.arches.push({ x: PT_DOOR, to: 'plantage', ax: -90, label: 'Plantage' }); ROOMS.plantage.arches[0].ax = PT_DOOR; }
+  scpSetup();
   { const T = ptTables(); ROOMS.plantage.wide = [-300, Math.max(1400, PT_X(T.length ? T[T.length - 1] : 1) + 560)]; }
   ROOMS.mine.arches = ROOMS.mine.arches.filter(a => a.to !== 'mine2'); if (lief.minetief) ROOMS.mine.arches.push({ x: 1050, to: 'mine2', ax: -150, label: 'Tiefer' });
   ROOMS.garten.tall = lief.gartenxl ? 1300 : lief.gartengross ? 620 : 0; ROOMS.garten.maxY = H - 30 + ROOMS.garten.tall; ROOMS.garten.wide = lief.gartenxl ? [-1600, 2800] : [-450, 1650];
@@ -10492,6 +10727,7 @@ function drawSeasonAir(dt) {
 // Große Updates
 OUTFITS.bobi.abil = ['welle'];
 const BIG_UPDATES = [
+  ['2.5', 'SCP Foundation', 'Neu im bobnet: die SCP Foundation unter deiner Untergrund-Basis. 3 Etagen (Safe, Euclid, Keter), Info-Tafeln an jeder Zelle und Einsätze, um die SCPs einzufangen. Nach dem ersten Einsatz gibt es das Wachen-Outfit.'],
   ['2.4.3', 'Entertainment-Limit', 'Entertainment geht jetzt bis 50 – jedes Gerät zählt, egal wie oft.'],
   ['2.4.2', 'Stühle drehen & Lager stapeln', 'Stühle lassen sich in 4 Richtungen drehen (vorne, Seite, hinten). Gleiche Sachen im Lager werden gestapelt.'],
   ['2.4.1', 'Unbegrenzt + Drehen', 'Diner-Möbel kann man jetzt so oft kaufen, wie man will, und im Blueprint Mode mit R, dem Mausrad oder dem Drehen-Knopf drehen.'],
@@ -11299,7 +11535,7 @@ function drawItemIcon(id, x, y, s) {
 const HB = { n: 6, s: 74, gap: 10 };
 function hbRect(i) { const w = HB.n * HB.s + (HB.n - 1) * HB.gap; return { x: W / 2 - w / 2 + i * (HB.s + HB.gap), y: H - HB.s - 16, w: HB.s, h: HB.s }; }
 function hbAt(x, y) { for (let i = 0; i < HB.n; i++) { const r = hbRect(i); if (x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h) return i; } return -1; }
-function hotbarVisible() { return !web.open && !kal.open && !apo.on && !build.on && !wr.open && !shopCat.open && !wk.on && !race.on && !dn.on && !dm.on && !kz.on && !bp.on && !sleepFx && !phone.open && !menu.open && !pp.open; }
+function hotbarVisible() { return !web.open && !kal.open && !apo.on && !build.on && !wr.open && !shopCat.open && !wk.on && !race.on && !dn.on && !dm.on && !kz.on && !bp.on && !si.on && !sleepFx && !phone.open && !menu.open && !pp.open; }
 function drawSlot(r, id, hl, num) {
   g.fillStyle = hl ? 'rgba(255,255,255,.95)' : 'rgba(20,24,34,.6)'; softShadow(10, 3);
   g.beginPath(); g.roundRect(r.x, r.y, r.w, r.h, 16); g.fill(); noShadow();
@@ -11346,7 +11582,7 @@ const BG = { w: 780, h: 520, cols: 6, s: 100, gap: 14 };
 function bagBox() { return { x: W / 2 - BG.w / 2, y: 40, w: BG.w, h: BG.h }; }
 function bagCell(i) { const b = bagBox(), gw = BG.cols * BG.s + (BG.cols - 1) * BG.gap; return { x: b.x + (BG.w - gw) / 2 + (i % BG.cols) * (BG.s + BG.gap), y: b.y + 130 + Math.floor(i / BG.cols) * (BG.s + BG.gap), w: BG.s, h: BG.s }; }
 function bagCellAt(x, y) { const items = bagItems(); for (let i = 0; i < items.length; i++) { const c = bagCell(i); if (x > c.x && x < c.x + c.w && y > c.y && y < c.y + c.h) return i; } return -1; }
-function canBag() { return !web.open && !kal.open && !build.on && !wr.open && !menu.open && !bus && !fade.dir && !shopCat.open && !wk.on && !race.on && !dn.on && !dm.on && !kz.on && !bp.on && !sleepFx && !pp.open && !phone.open; }
+function canBag() { return !web.open && !kal.open && !build.on && !wr.open && !menu.open && !bus && !fade.dir && !shopCat.open && !wk.on && !race.on && !dn.on && !dm.on && !kz.on && !bp.on && !si.on && !sleepFx && !pp.open && !phone.open; }
 function toggleBag(on) { bag.open = on ?? !bag.open; bag.drag = null; bag.t0 = performance.now(); keys.clear(); joy.on = false; }
 function bagDown(x, y) {
   const b = bagBox();
@@ -12591,7 +12827,7 @@ function frameBody(t) {
   const d = R.door;
   if (d && !doorLock && vy < -0.3 && bob.y <= FLOOR + 44 && Math.abs(bob.x - (d.x + d.w / 2)) < d.w / 2 + 10) { if (apo.on && d.to === 'draussen') go('apo_lager', [710, 600]); else go(d.to, d.at); doorLock = true; }
 
-  tickTime(dt); fishTick(dt); mbAutoTick(); zmTick(); ptTick(); bbTick(); dinerTickT(); mineTick(dt); czTick(); czManagerTick(); serverTick(); waterTick(); lieferantTick(); botanikerTick(dt); botaniker2Tick(dt); aussenBotTick(dt); tagesLieferTick(); abilTick(dt); kryptoTick(dt); traderTick(); investorTick(); liefTick(); maidTick(dt); maidCoinTick(); autoClickTick(dt); checkJobs(); bankInterest(); dwTick(); jailTick(dt); laborTick(); apoTick(dt); mmoTick(dt); charTick(dt); bearTick(dt);
+  tickTime(dt); fishTick(dt); mbAutoTick(); zmTick(); ptTick(); bbTick(); dinerTickT(); scpTick(); mineTick(dt); czTick(); czManagerTick(); serverTick(); waterTick(); lieferantTick(); botanikerTick(dt); botaniker2Tick(dt); aussenBotTick(dt); tagesLieferTick(); abilTick(dt); kryptoTick(dt); traderTick(); investorTick(); liefTick(); maidTick(dt); maidCoinTick(); autoClickTick(dt); checkJobs(); bankInterest(); dwTick(); jailTick(dt); laborTick(); apoTick(dt); mmoTick(dt); charTick(dt); bearTick(dt);
   if (swordOn()) { for (const k of ['atk', 'swing', 'spin']) if (MM[k] > 0) MM[k] = Math.max(0, MM[k] - dt); if (!MM.atk && !MM.dash) { if (keys.has('l')) MM.face = -1; else if (keys.has('r')) MM.face = 1; }
     if (MM.dash) { MM.dash.t -= dt; const R0 = ROOMS[cur], nx = bob.x + MM.face * 1400 * dt; if (!blocked(nx, bob.y)) bob.x = Math.max((R0.wide ? R0.wide[0] : XL) + 40, Math.min((R0.wide ? R0.wide[1] : XR) - 40, nx)); MM.swing = 0.2; if (MM.dash.t <= 0) MM.dash = null; } } spawnSeeds(); if (!bob.hidden && !fade.dir && !build.on) pickups(); updateBus(dt); updatePets(dt); checkAch(dt); if (toast.t > 0) toast.t -= dt;
   updateFade(dt);
@@ -12604,6 +12840,8 @@ function frameBody(t) {
   if (!build.on) { for (const sd of garden.world[cur] || []) list.push({ y: sd.y, f: () => drawSeed(sd) }); for (const c of garden.coins[cur] || []) list.push({ y: c.y, f: () => drawCoinPile(c) }); }
   if (st) list.push({ y: STOP_BASE, f: () => drawStop(st) });
   if (cur === 'wildnis') wildList(list);
+  if (ROOMS[cur] && ROOMS[cur].kind === 'scp') scpGuards(list, ROOMS[cur]);
+  if (cur === 'scp_arena') scpArenaList(list);
   if (cur === 'wueste' && lief.diner) { list.push({ y: DN.y, f: drawDinerOutside }); drawGuardWueste(list); }
   if (!build.on) for (const id of activeList()) { const p = petFor(id); if (p.room === cur && !(p.mode !== 'home' && bob.hidden)) list.push({ y: p.mode === 'tragen' ? bob.y + 0.02 : p.y, f: () => drawPet(p) }); }
   if (!build.on) for (const a of dwHere()) list.push({ y: a.y, f: () => drawDrop(a) });
@@ -12647,7 +12885,7 @@ function frameBody(t) {
   if (bus && ROOMS[cur].stop) drawBus(bus.x);
   drawLeash(); drawPill(); }
   XL = SXL; XR = SXR; VW = SVW; g.setTransform(1, 0, 0, 1, -XL, 0);
-  drawNight(); drawWildHud(); drawJoy(); drawMenu(); drawClock(); drawAbilHud(); drawKrAlarm(); drawBuildUI(); drawWardrobe(); drawCatalog(dt); drawWeb(dt); drawKal(); drawDinerBtn(); drawWork(dt); drawRace(dt); drawDinerNight(dt); drawDinerMenu(dt); drawKitchen(dt); drawBpHud(dt); drawHotbar(); drawBag(); drawPhone(dt); drawKeybinds(dt); drawStudio(dt); drawPetPanel(); drawJailHud(); drawApoHud(); drawMmoHud(); drawSleep(dt); drawStanze(dt); drawTresorGame(dt); drawChase(dt); drawOverlay(dt); drawDeviceAsk();
+  drawNight(); drawWildHud(); drawJoy(); drawMenu(); drawClock(); drawAbilHud(); drawKrAlarm(); drawBuildUI(); drawWardrobe(); drawCatalog(dt); drawWeb(dt); drawKal(); drawDinerBtn(); drawWork(dt); drawRace(dt); drawDinerNight(dt); drawDinerMenu(dt); drawKitchen(dt); drawBpHud(dt); drawScpHud(); drawScpInfo(); drawHotbar(); drawBag(); drawPhone(dt); drawKeybinds(dt); drawStudio(dt); drawPetPanel(); drawJailHud(); drawApoHud(); drawMmoHud(); drawSleep(dt); drawStanze(dt); drawTresorGame(dt); drawChase(dt); drawOverlay(dt); drawDeviceAsk();
   requestAnimationFrame(frame);
 }
 if (jailed()) { cur = 'zellen'; bob.x = 600; bob.y = 600; }
