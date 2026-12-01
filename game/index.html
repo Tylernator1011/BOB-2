@@ -8312,7 +8312,7 @@ function drawKryptoApp(s) {
   }
 }
 function saveTime() { try { localStorage.setItem('bob-zeit', JSON.stringify(gt)); } catch (e) {} }
-const CZ_CAP = 15000; // Clipz: höchstens so viel Geld pro Spieltag
+const CZ_CAP = 5000000, CZ_FMAX = 10000000, CZ_VMAX = 25000000; // Clipz: max. Geld pro Spieltag, max. Follower, max. Views pro Video
 const gDay = () => Math.floor(gt.T / 1440), gMin = () => gt.T % 1440, gWd = () => gDay() % 7;
 const hm = m => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(Math.floor(m % 60)).padStart(2, '0');
 function tickTime(dt) { if (!fade.dir && !sleepFx) gt.T += dt * TIME_SPEED; gtSave += dt; if (gtSave > 5) { gtSave = 0; saveTime(); } }
@@ -11352,7 +11352,7 @@ function czMake(topic, title, seg, keep) {
   const kept = seg.filter((v, i) => keep[i]), cut = kept.reduce((a, v) => a + v, 0) / kept.length * Math.min(1, kept.length / 6);
   const q = Math.max(0.05, Math.min(1, cut * 0.8 + film * 0.2 - (title === 2 ? 0.1 : 0) + czBonusQ()));
   const trend = topic === czTrend(), stars = Math.max(1, Math.min(5, Math.round(q * 5)));
-  const target = Math.floor((80 + cz.f * (0.6 + 1.6 * q)) * (0.4 + 1.6 * q * q) * (trend ? 1.6 : 1) * [1, 1.2, 1.5][title] * czBonusV() * (0.75 + Math.random() * 0.55));
+  const target = Math.min(CZ_VMAX, Math.floor((80 + cz.f * (0.6 + 1.6 * q)) * (0.4 + 1.6 * q * q) * (trend ? 1.6 : 1) * [1, 1.2, 1.5][title] * czBonusV() * (0.75 + Math.random() * 0.55)));
   const v = { title: T.titles[title], topic, q, stars, views: 0, likes: 0, target, t0: gt.T };
   cz.vids.push(v); if (cz.vids.length > 60) cz.vids.shift(); if (cz.today !== gDay()) { cz.today = gDay(); cz.nToday = 0; } cz.nToday++; saveCz();
   return { title: v.title, stars, q, film, cut, target, trend };
@@ -11366,7 +11366,7 @@ function serverTick() {
   const n = srvCount(); if (!n) { srvT = gt.T; return; } if (srvT === null) { srvT = gt.T; return; }
   const d = gt.T - srvT; if (d < 10) return; srvT = gt.T; const h = d / 60;
   const eur = 150 * n * h; kr.hold.btb = (kr.hold.btb || 0) + eur / kr.p.btb;
-  cz.f += 15 * n * h; const v = cz.vids[cz.vids.length - 1]; if (v) { const add = 180 * n * h; v.views += add; v.target += add; cz.pend += add * 0.02; }
+  cz.f = Math.min(CZ_FMAX, cz.f + 15 * n * h); const v = cz.vids[cz.vids.length - 1]; if (v) { const add = Math.max(0, Math.min(180 * n * h, CZ_VMAX - v.views)); v.views += add; v.target = Math.min(CZ_VMAX, v.target + add); cz.pend += add * 0.02; }
   lief.srvMined = (lief.srvMined || 0) + eur;
 }
 function drawServer(o) {
@@ -11389,11 +11389,12 @@ function czManagerTick() {
 function czTrend() { return CZ_TOPICS[gDay() % CZ_TOPICS.length].id; }
 function fmtK(v) { v = Math.floor(v); return v >= 1e6 ? (v / 1e6).toFixed(1).replace('.', ',') + ' Mio.' : v >= 1e4 ? Math.floor(v / 1e3) + 'K' : v >= 1e3 ? (v / 1e3).toFixed(1).replace('.', ',') + 'K' : String(v); }
 function czTick() {
+  if (cz.f > CZ_FMAX) cz.f = CZ_FMAX; for (const v of cz.vids) { if (v.views > CZ_VMAX) v.views = CZ_VMAX; if (v.target > CZ_VMAX) v.target = CZ_VMAX; }
   if (cz.T === null) { cz.T = gt.T; return; } const d = gt.T - cz.T; if (d <= 0) return; cz.T = gt.T;
   let nv = 0;
   for (const v of cz.vids) { const add = (v.target - v.views) * (1 - Math.exp(-d / 600)); if (add > 0) { v.views += add; nv += add; v.likes = Math.floor(v.views * (0.04 + v.q * 0.1)); } }
   const q = cz.vids.length ? cz.vids.slice(-5).reduce((a, v) => a + v.q, 0) / Math.min(5, cz.vids.length) : 0;
-  cz.f += nv * 0.012 * (0.4 + q);
+  cz.f = Math.min(CZ_FMAX, cz.f + nv * 0.012 * (0.4 + q));
   cz.pend += nv * 0.02 + cz.f * 0.003 * d / 60;
   if (cz.eDay !== gDay()) { cz.eDay = gDay(); cz.eToday = 0; }
   if (cz.eToday >= CZ_CAP) cz.pend = Math.min(cz.pend, 1);
@@ -11420,7 +11421,7 @@ function drawClipzApp(s) {
   }
   g.save(); g.font = '900 28px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#26e0ff'; g.fillText('Clipz', s.x + s.w / 2 + 2, s.y + 64); g.fillStyle = '#ff2d7a'; g.fillText('Clipz', s.x + s.w / 2 - 2, s.y + 62); g.fillStyle = '#fff'; g.fillText('Clipz', s.x + s.w / 2, s.y + 63); g.restore();
   g.fillStyle = '#1a1a22'; g.beginPath(); g.roundRect(L, s.y + 92, Wd, 92, 14); g.fill();
-  const tv = cz.vids.reduce((a, v) => a + v.views, 0), cols = [['Follower', fmtK(cz.f)], ['Views', fmtK(tv)], ['Heute (max ' + money(CZ_CAP) + ')', money(Math.floor(cz.eDay === gDay() ? cz.eToday || 0 : 0))]];
+  const tv = cz.vids.reduce((a, v) => a + v.views, 0), cols = [[cz.f >= CZ_FMAX ? 'Follower (MAX)' : 'Follower', fmtK(cz.f)], ['Views', fmtK(tv)], ['Heute (max ' + money(CZ_CAP) + ')', money(Math.floor(cz.eDay === gDay() ? cz.eToday || 0 : 0))]];
   cols.forEach(([a, b], i) => { const cx = L + Wd / 6 + i * Wd / 3; txt(b, cx, s.y + 126, '900 20px system-ui', '#fff', 'center'); txt(a, cx, s.y + 154, '600 12px system-ui', '#8a8a9a', 'center'); });
   const tr = CZ_TOPICS.find(t => t.id === czTrend());
   txt('🔥 Trend heute: ' + tr.name, s.x + s.w / 2, s.y + 204, '800 15px system-ui', '#ffd23a', 'center');
@@ -11548,7 +11549,7 @@ function vsFinish() {
   const kept = vs.seg.filter((v, i) => vs.keep[i]), cut = kept.reduce((a, v) => a + v, 0) / kept.length * Math.min(1, kept.length / 6);
   let q = Math.max(0.05, Math.min(1, cut * 0.8 + film * 0.2 - (vs.title === 2 ? 0.1 : 0)));
   const trend = vs.topic === czTrend(), mult = [1, 1.2, 1.5][vs.title], stars = Math.max(1, Math.min(5, Math.round(q * 5)));
-  const target = Math.floor((80 + cz.f * (0.6 + 1.6 * q)) * (0.4 + 1.6 * q * q) * (trend ? 1.6 : 1) * mult * (0.75 + Math.random() * 0.55));
+  const target = Math.min(CZ_VMAX, Math.floor((80 + cz.f * (0.6 + 1.6 * q)) * (0.4 + 1.6 * q * q) * (trend ? 1.6 : 1) * mult * (0.75 + Math.random() * 0.55)));
   const v = { title: T.titles[vs.title], topic: vs.topic, q, stars, views: 0, likes: 0, target, t0: gt.T };
   cz.vids.push(v); if (cz.vids.length > 60) cz.vids.shift(); if (cz.today !== gDay()) { cz.today = gDay(); cz.nToday = 0; } cz.nToday++; saveCz();
   vs.res = { title: v.title, stars, q, film, cut, target, trend }; vs.ph = 'fertig';
