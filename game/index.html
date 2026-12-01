@@ -8438,12 +8438,12 @@ function drawWildnis(R) {
   // Himmel ganz im Norden
   if (y0 < WLD.top) { const sky = g.createLinearGradient(0, WLD.top - 900, 0, WLD.top); sky.addColorStop(0, '#3f8ce0'); sky.addColorStop(1, '#cfe9ff'); g.fillStyle = sky; g.fillRect(XL - 50, WLD.top - 1400, VW + 100, 1400); }
   // Boden in weichen Übergängen
-  const tx0 = Math.floor((XL - 128) / 64), tx1 = Math.ceil((XR + 128) / 64), ty0 = Math.floor(Math.max(WLD.top - 64, y0 - 64) / 64), ty1 = Math.ceil(Math.min(WLD.bot + 160, y1 + 64) / 64);
+  const tx0 = Math.floor((wVL() - 128) / 64), tx1 = Math.ceil((wVR() + 128) / 64), ty0 = Math.floor(Math.max(WLD.top - 64, y0 - 64) / 64), ty1 = Math.ceil(Math.min(WLD.bot + 160, y1 + 64) / 64);
   { const nw = tx1 - tx0 + 1, nh = ty1 - ty0 + 1; if (!wOff) { wOff = document.createElement('canvas'); wOffG = wOff.getContext('2d'); } if (wOff.width < nw || wOff.height < nh) { wOff.width = Math.max(nw, wOff.width); wOff.height = Math.max(nh, wOff.height); }
     const key = tx0 + ',' + ty0 + ',' + nw + ',' + nh; if (key !== wOffKey) { wOffKey = key; const img = wOffG.createImageData(nw, nh); for (let ty = 0; ty < nh; ty++) for (let tx = 0; tx < nw; tx++) { const c = wGround(tx0 + tx, ty0 + ty), o = (ty * nw + tx) * 4; img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2]; img.data[o + 3] = 255; } wOffG.putImageData(img, 0, 0); }
     g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'low'; g.drawImage(wOff, 0, 0, nw, nh, tx0 * 64, ty0 * 64, nw * 64, nh * 64); g.restore(); }
   // flache Sachen: Seen, Dünen, Schluchten, Gras, Blumen
-  const bx0 = Math.floor((XL - 900) / 1100), bx1 = Math.floor((XR + 900) / 1100), by0 = Math.floor((y0 - 600) / 1100), by1 = Math.floor((y1 + 1200) / 1100);
+  const bx0 = Math.floor((wVL() - 900) / 1100), bx1 = Math.floor((wVR() + 900) / 1100), by0 = Math.floor((y0 - 600) / 1100), by1 = Math.floor((y1 + 1200) / 1100);
   g.lineWidth = 4; g.strokeStyle = LINE;
   for (let cy = by0; cy <= by1; cy++) for (let cx = bx0; cx <= bx1; cx++) { const f = wBig(cx, cy); if (!f) continue; const s = f.s;
     if (f.k === 'see') { g.fillStyle = '#d9c98a'; g.beginPath(); g.ellipse(f.x, f.y, 330 * s, 150 * s, 0, 0, 7); g.fill(); const lg = g.createRadialGradient(f.x - 80 * s, f.y - 40 * s, 10, f.x, f.y, 310 * s); lg.addColorStop(0, '#7fd0ff'); lg.addColorStop(1, '#2a7ac8'); g.fillStyle = lg; g.beginPath(); g.ellipse(f.x, f.y, 300 * s, 130 * s, 0, 0, 7); g.fill(); g.stroke();
@@ -8453,7 +8453,7 @@ function drawWildnis(R) {
       g.beginPath(); g.moveTo(-400, 0); g.bezierCurveTo(-250, -90, -80, -40, 60, -70); g.bezierCurveTo(200, -100, 320, -40, 400, 0); g.bezierCurveTo(300, 60, 150, 30, 20, 70); g.bezierCurveTo(-120, 100, -280, 50, -400, 0); g.closePath(); g.fill(); g.stroke();
       g.fillStyle = 'rgba(255,170,110,.35)'; g.beginPath(); g.moveTo(-380, -4); g.bezierCurveTo(-250, -80, -80, -30, 60, -60); g.bezierCurveTo(200, -90, 320, -34, 390, -2); g.bezierCurveTo(300, -40, 200, -70, 60, -44); g.bezierCurveTo(-80, -20, -240, -66, -380, -4); g.fill(); g.restore(); }
   }
-  const sx0 = Math.floor((XL - 120) / 210), sx1 = Math.floor((XR + 120) / 210), sy0 = Math.floor((y0 - 40) / 210), sy1 = Math.floor((y1 + 300) / 210);
+  const sx0 = Math.floor((wVL() - 120) / 210), sx1 = Math.floor((wVR() + 120) / 210), sy0 = Math.floor((y0 - 40) / 210), sy1 = Math.floor((y1 + 300) / 210);
   // Bodentextur + Blumen gesammelt zeichnen (wenige große Pfade statt hunderter kleiner)
   const GP = { wald: new Path2D(), wiese: new Path2D() }, PB = { canyon: new Path2D(), berg: new Path2D(), sand: new Path2D() }, ST = new Path2D(), FL = [new Path2D(), new Path2D(), new Path2D(), new Path2D()], FC = new Path2D();
   for (let cy = sy0; cy <= sy1; cy++) for (let cx = sx0; cx <= sx1; cx++) {
@@ -8470,11 +8470,13 @@ function drawWildnis(R) {
   // Weg-Markierung am Eingang
   if (XR > 600) { g.fillStyle = 'rgba(150,110,60,.45)'; g.beginPath(); g.ellipse(1250, 640, 420, 70, 0, 0, 7); g.fill(); }
 }
+function wVL() { return camLeft; }
+function wVR() { return camLeft + SVW / camZv; }
 function wildList(list) {
   const [y0, y1] = wViewY();
-  const bx0 = Math.floor((XL - 900) / 1100), bx1 = Math.floor((XR + 900) / 1100), by0 = Math.floor((y0 - 200) / 1100), by1 = Math.floor((y1 + 1300) / 1100);
+  const bx0 = Math.floor((wVL() - 900) / 1100), bx1 = Math.floor((wVR() + 900) / 1100), by0 = Math.floor((y0 - 200) / 1100), by1 = Math.floor((y1 + 1300) / 1100);
   for (let cy = by0; cy <= by1; cy++) for (let cx = bx0; cx <= bx1; cx++) { const f = wBig(cx, cy); if (f && (f.k === 'berg' || f.k === 'mesa')) list.push({ y: f.y, f: () => drawWildBig(f) }); }
-  const sx0 = Math.floor((XL - 160) / 210), sx1 = Math.floor((XR + 160) / 210), sy0 = Math.floor((y0 - 40) / 210), sy1 = Math.floor((y1 + 420) / 210);
+  const sx0 = Math.floor((wVL() - 160) / 210), sx1 = Math.floor((wVR() + 160) / 210), sy0 = Math.floor((y0 - 40) / 210), sy1 = Math.floor((y1 + 420) / 210);
   for (let cy = sy0; cy <= sy1; cy++) for (let cx = sx0; cx <= sx1; cx++) { const it = wSmall(cx, cy); if (it && it.k !== 'blumen') list.push({ y: it.y, f: () => drawWildSmallCached(it) }); }
   list.push({ y: 560, f: drawWildSchild });
   list.push({ y: WW.y, f: drawWWDoor });
@@ -8514,9 +8516,15 @@ function drawWildBig(f) {
 const wsSpr = new Map();
 function drawWildSmallCached(it) {
   const key = it.k + (it.snow ? '|s' : ''); let c = wsSpr.get(key);
-  if (!c) { const RS = 1.5; c = document.createElement('canvas'); c.width = 340 * RS; c.height = 360 * RS; const cx = c.getContext('2d'); cx.scale(RS, RS); cx.translate(170, 330);
-    const old = g; g = cx; try { drawWildSmall({ k: it.k, x: 0, y: 0, s: 1, f: 1, snow: it.snow }, true); } finally { g = old; } wsSpr.set(key, c); }
-  g.save(); g.translate(it.x, it.y); g.scale(it.s * it.f, it.s); g.drawImage(c, -170, -330, 340, 360); g.restore();
+  if (!c) { const RS = 1.25, full = document.createElement('canvas'); full.width = 340 * RS; full.height = 360 * RS; const cx = full.getContext('2d', { willReadFrequently: true }); cx.scale(RS, RS); cx.translate(170, 330);
+    const old = g; g = cx; try { drawWildSmall({ k: it.k, x: 0, y: 0, s: 1, f: 1, snow: it.snow }, true); } finally { g = old; }
+    // nur den sichtbaren Teil behalten (spart sehr viel Zeichenarbeit)
+    const d = cx.getImageData(0, 0, full.width, full.height).data, W2 = full.width, H2 = full.height; let x0 = W2, y0 = H2, x1 = -1, y1 = -1;
+    for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) if (d[(y * W2 + x) * 4 + 3] > 4) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 < 0) { x0 = y0 = 0; x1 = y1 = 1; } x0 = Math.max(0, x0 - 2); y0 = Math.max(0, y0 - 2); x1 = Math.min(W2 - 1, x1 + 2); y1 = Math.min(H2 - 1, y1 + 2);
+    const tc = document.createElement('canvas'); tc.width = x1 - x0 + 1; tc.height = y1 - y0 + 1; tc.getContext('2d').drawImage(full, -x0, -y0);
+    c = { img: tc, x: -170 + x0 / RS, y: -330 + y0 / RS, w: tc.width / RS, h: tc.height / RS }; wsSpr.set(key, c); }
+  g.save(); g.translate(it.x, it.y); g.scale(it.s * it.f, it.s); g.drawImage(c.img, c.x, c.y, c.w, c.h); g.restore();
 }
 function drawWildSmall(it, still) {
   const t = still ? 0 : performance.now() / 1000; g.save(); g.translate(it.x, it.y); g.scale(it.s * it.f, it.s); g.lineWidth = 4 / it.s; g.strokeStyle = LINE; g.lineJoin = 'round';
@@ -10987,6 +10995,7 @@ function drawSeasonAir(dt) {
 // Große Updates
 OUTFITS.bobi.abil = ['welle'];
 const BIG_UPDATES = [
+  ['2.8.1', 'Wildnis flüssiger', 'Die Wildnis zeichnet jetzt nur noch, was um dich herum sichtbar ist, und Bäume/Steine werden viel sparsamer gemalt – ungefähr doppelt so flüssig.'],
   ['2.8', 'Bigfoot', 'Im Wald der Wildnis taucht manchmal eine Wildkamera auf – schau dir die Fotos an. Und nachts … sieht man im Wald ganz selten etwas zwischen den Bäumen.'],
   ['2.7', 'D-Klassen & O5-Rat', 'Neue D-Klassen-Etage über der Safe-Etage: D-Klassen kaufen, die Wachen bringen sie zu Tests mit deinen SCPs. Im bobnet: der O5-Rat, der alles selbst managt. Mit 500 D-Klassen gibt es das D-Klassen-Outfit.'],
   ['2.6', 'SCP-Einsätze im Wald', 'SCPs fängt man jetzt richtig ein: Mit dem Heli in den Wald, mit Waffe und 3-Mann-Team betäuben und in die Eindämmungskiste stecken.'],
