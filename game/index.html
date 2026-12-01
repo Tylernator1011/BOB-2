@@ -29,6 +29,14 @@ canvas{display:block;width:100vw;height:100vh;touch-action:none}
 <div class="frame"><canvas id="c" width="1200" height="880"></canvas></div>
 
 <script>
+// Speicher-Schreiben bündeln: viele Systeme speichern jedes Bild – das kostet sehr viel Zeit.
+(() => { try { const S = Storage.prototype, set = S.setItem, get = S.getItem, rem = S.removeItem, pend = new Map(); let tm = null;
+  const flush = () => { tm = null; for (const [k, v] of pend) { try { set.call(localStorage, k, v); } catch (e) {} } pend.clear(); };
+  S.setItem = function (k, v) { if (this !== localStorage) return set.call(this, k, v); pend.set(String(k), String(v)); if (!tm) tm = setTimeout(flush, 2000); };
+  S.getItem = function (k) { if (this === localStorage && pend.has(String(k))) return pend.get(String(k)); return get.call(this, k); };
+  S.removeItem = function (k) { if (this === localStorage) pend.delete(String(k)); return rem.call(this, k); };
+  window.__flushSave = flush; addEventListener('pagehide', flush); addEventListener('beforeunload', flush); document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
+} catch (e) {} })();
 
 {
 const cv = document.getElementById('c'); let g = cv.getContext('2d');
@@ -5451,6 +5459,7 @@ let bank = { money: 100, log: [{ t: 'Startgeld', v: 100 }] };
 try { const b = JSON.parse(localStorage.getItem('bob-bank') || 'null'); if (b && typeof b.money === 'number') bank = b; } catch (e) {}
 // Bargeld: alles Verdiente ist erst Bargeld und muss in der Bank eingezahlt werden
 if (bank.cash == null) bank.cash = 0;
+if (!Array.isArray(bank.log)) bank.log = []; if (bank.log.length > 300) bank.log.splice(0, bank.log.length - 300);
 if (bank.save) { bank.money += bank.save; bank.save = 0; }
 function incM() { return lief.dwconn ? 1.5 : 1; }
 function earn(v) { v = Math.round(v * incM()); bank.cash = (bank.cash || 0) + v; saveBank(); cashPop = { v, t: 2 }; }
@@ -5462,7 +5471,10 @@ function bankInterest() {
   while (bank.zDay < gDay()) { bank.zDay++; const z = Math.floor(Math.max(0, bank.money) * 0.02); if (z > 0) { bank.money += z; bank.log.push({ t: 'Zinsen', v: z }); ch = true; } }
   if (ch) saveBank();
 }
-function saveBank() { try { localStorage.setItem('bob-bank', JSON.stringify(bank)); } catch (e) {} }
+let bankDirty = false;
+function saveBankNow() { if (bank.log.length > 300) bank.log.splice(0, bank.log.length - 300); try { localStorage.setItem('bob-bank', JSON.stringify(bank)); } catch (e) {} if (window.__flushSave) __flushSave(); }
+addEventListener('pagehide', saveBankNow); addEventListener('beforeunload', saveBankNow); document.addEventListener('visibilitychange', () => { if (document.hidden) saveBankNow(); });
+function saveBank() { if (bankDirty) return; bankDirty = true; setTimeout(() => { bankDirty = false; if (bank.log.length > 300) bank.log.splice(0, bank.log.length - 300); try { localStorage.setItem('bob-bank', JSON.stringify(bank)); } catch (e) {} }, 1000); }
 
 const phone = { open: false, app: null, a: 0, msg: '' };
 const PH = { w: 390, h: 740 };
@@ -11024,6 +11036,7 @@ function drawSeasonAir(dt) {
 // Große Updates
 OUTFITS.bobi.abil = ['welle'];
 const BIG_UPDATES = [
+  ['2.8.6', 'Speichern ohne Ruckeln', 'Das Spiel speichert nicht mehr jedes Bild, sondern gebündelt. Der Kontoverlauf hebt nur noch die letzten 300 Einträge auf. Das war bei langen Spielständen eine große Bremse.'],
   ['2.8.5', 'FPS-Diagnose', 'Die FPS-Anzeige zeigt jetzt auch, wie lange der Spiel-Code braucht und welche Grafikkarte benutzt wird.'],
   ['2.8.4', 'FPS-Anzeige', 'Die FPS-Anzeige liegt jetzt immer ganz oben.'],
   ['2.8.3', 'FPS-Einstellungen', 'Im Handy unter Einstellungen: FPS-Limit (30 bis 144 oder aus) und eine FPS-Anzeige zum An- und Ausschalten.'],
@@ -13085,7 +13098,8 @@ addEventListener('resize', fit); fit();
 let last = performance.now(), doorLock = false;
 let lastErr = null, errCount = 0;
 // FPS-Limit und FPS-Anzeige
-const FPS = { lim: 0, show: false, last: 0, n: 0, t0: 0, val: 0, js: 0 }; try { Object.assign(FPS, JSON.parse(localStorage.getItem('bob-fps') || '{}')); } catch (e) {}
+const FPS = { lim: 0, show: false, last: 0, n: 0, t0: 0, val: 0, js: 0 };
+const TPM = {}; function TP(n, t0) { const d = performance.now() - t0; TPM[n] = (TPM[n] || 0) * 0.95 + d * 0.05; } try { Object.assign(FPS, JSON.parse(localStorage.getItem('bob-fps') || '{}')); } catch (e) {}
 const FPS_OPT = [0, 30, 60, 90, 120, 144];
 function saveFps() { try { localStorage.setItem('bob-fps', JSON.stringify({ lim: FPS.lim, show: FPS.show })); } catch (e) {} }
 function fpsName() { return FPS.lim ? FPS.lim + ' FPS' : 'kein Limit'; }
@@ -13096,6 +13110,7 @@ function drawFps() { if (!FPS.show) return; const txt = FPS.val + ' FPS', sub = 
   g.fillStyle = 'rgba(0,0,0,.6)'; g.beginPath(); g.roundRect(XL + 12, H - 52, w, 34, 10); g.fill();
   g.fillStyle = FPS.val >= 55 ? '#7aff9a' : FPS.val >= 30 ? '#ffd23a' : '#ff6a5a'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(txt, XL + 23, H - 34);
   g.font = '700 13px system-ui'; const w2 = g.measureText(sub).width + 18; g.fillStyle = 'rgba(0,0,0,.6)'; g.beginPath(); g.roundRect(XL + w + 20, H - 48, w2, 26, 8); g.fill(); g.fillStyle = '#fff'; g.fillText(sub, XL + w + 29, H - 35);
+  const top = Object.entries(TPM).filter(e => e[1] > 0.5).sort((a, b) => b[1] - a[1]).slice(0, 4); if (top.length) { const m = 'Langsam: ' + top.map(([k, v]) => k + ' ' + v.toFixed(1) + ' ms').join(' · '); g.font = '700 13px system-ui'; const w4 = g.measureText(m).width + 18; g.fillStyle = 'rgba(0,0,0,.6)'; g.beginPath(); g.roundRect(XL + 12, H - 118, w4, 26, 8); g.fill(); g.fillStyle = '#ffd23a'; g.fillText(m, XL + 21, H - 105); }
   if (gpuSoft()) { const m = 'Grafikkarte wird NICHT benutzt – alles malt der Prozessor!'; g.font = '800 15px system-ui'; const w3 = g.measureText(m).width + 20; g.fillStyle = 'rgba(160,20,20,.85)'; g.beginPath(); g.roundRect(XL + 12, H - 86, w3, 28, 8); g.fill(); g.fillStyle = '#fff'; g.fillText(m, XL + 22, H - 72); }
   g.restore(); }
 function frame(t) {
@@ -13170,7 +13185,7 @@ function frameBody(t) {
   const d = R.door;
   if (d && !doorLock && vy < -0.3 && bob.y <= FLOOR + 44 && Math.abs(bob.x - (d.x + d.w / 2)) < d.w / 2 + 10) { if (apo.on && d.to === 'draussen') go('apo_lager', [710, 600]); else go(d.to, d.at); doorLock = true; }
 
-  tickTime(dt); fishTick(dt); mbAutoTick(); zmTick(); ptTick(); bbTick(); dinerTickT(); scpTick(); dkTick(); bfTick(); mineTick(dt); czTick(); czManagerTick(); serverTick(); waterTick(); lieferantTick(); botanikerTick(dt); botaniker2Tick(dt); aussenBotTick(dt); tagesLieferTick(); abilTick(dt); kryptoTick(dt); traderTick(); investorTick(); liefTick(); maidTick(dt); maidCoinTick(); autoClickTick(dt); checkJobs(); bankInterest(); dwTick(); jailTick(dt); laborTick(); apoTick(dt); mmoTick(dt); charTick(dt); bearTick(dt);
+  { const _t = performance.now(); tickTime(dt); TP('tickTime', _t); } { const _t = performance.now(); fishTick(dt); TP('fishTick', _t); } { const _t = performance.now(); mbAutoTick(); TP('mbAutoTick', _t); } { const _t = performance.now(); zmTick(); TP('zmTick', _t); } { const _t = performance.now(); ptTick(); TP('ptTick', _t); } { const _t = performance.now(); bbTick(); TP('bbTick', _t); } { const _t = performance.now(); dinerTickT(); TP('dinerTickT', _t); } { const _t = performance.now(); scpTick(); TP('scpTick', _t); } { const _t = performance.now(); dkTick(); TP('dkTick', _t); } { const _t = performance.now(); bfTick(); TP('bfTick', _t); } { const _t = performance.now(); mineTick(dt); TP('mineTick', _t); } { const _t = performance.now(); czTick(); TP('czTick', _t); } { const _t = performance.now(); czManagerTick(); TP('czManagerTick', _t); } { const _t = performance.now(); serverTick(); TP('serverTick', _t); } { const _t = performance.now(); waterTick(); TP('waterTick', _t); } { const _t = performance.now(); lieferantTick(); TP('lieferantTick', _t); } { const _t = performance.now(); botanikerTick(dt); TP('botanikerTick', _t); } { const _t = performance.now(); botaniker2Tick(dt); TP('botaniker2Tick', _t); } { const _t = performance.now(); aussenBotTick(dt); TP('aussenBotTick', _t); } { const _t = performance.now(); tagesLieferTick(); TP('tagesLieferTick', _t); } { const _t = performance.now(); abilTick(dt); TP('abilTick', _t); } { const _t = performance.now(); kryptoTick(dt); TP('kryptoTick', _t); } { const _t = performance.now(); traderTick(); TP('traderTick', _t); } { const _t = performance.now(); investorTick(); TP('investorTick', _t); } { const _t = performance.now(); liefTick(); TP('liefTick', _t); } { const _t = performance.now(); maidTick(dt); TP('maidTick', _t); } { const _t = performance.now(); maidCoinTick(); TP('maidCoinTick', _t); } { const _t = performance.now(); autoClickTick(dt); TP('autoClickTick', _t); } { const _t = performance.now(); checkJobs(); TP('checkJobs', _t); } { const _t = performance.now(); bankInterest(); TP('bankInterest', _t); } { const _t = performance.now(); dwTick(); TP('dwTick', _t); } { const _t = performance.now(); jailTick(dt); TP('jailTick', _t); } { const _t = performance.now(); laborTick(); TP('laborTick', _t); } { const _t = performance.now(); apoTick(dt); TP('apoTick', _t); } { const _t = performance.now(); mmoTick(dt); TP('mmoTick', _t); } { const _t = performance.now(); charTick(dt); TP('charTick', _t); } { const _t = performance.now(); bearTick(dt); TP('bearTick', _t); }
   if (swordOn()) { for (const k of ['atk', 'swing', 'spin']) if (MM[k] > 0) MM[k] = Math.max(0, MM[k] - dt); if (!MM.atk && !MM.dash) { if (keys.has('l')) MM.face = -1; else if (keys.has('r')) MM.face = 1; }
     if (MM.dash) { MM.dash.t -= dt; const R0 = ROOMS[cur], nx = bob.x + MM.face * 1400 * dt; if (!blocked(nx, bob.y)) bob.x = Math.max((R0.wide ? R0.wide[0] : XL) + 40, Math.min((R0.wide ? R0.wide[1] : XR) - 40, nx)); MM.swing = 0.2; if (MM.dash.t <= 0) MM.dash = null; } } spawnSeeds(); if (!bob.hidden && !fade.dir && !build.on) pickups(); updateBus(dt); updatePets(dt); checkAch(dt); if (toast.t > 0) toast.t -= dt;
   updateFade(dt);
