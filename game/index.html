@@ -6180,7 +6180,7 @@ const WEB_ITEMS = [
   { id: 'keller', cat: 'haus', name: 'Untergrund-Basis', price: 75000, desc: ['Ein Keller unter dem', 'Tierhaus – deine Basis'], once: true, needs: 'tierhaus' },
   { id: 'o5', cat: 'haus', name: 'Der O5-Rat', price: 500000000, desc: ['Geheimer Rat der Foundation:', 'kauft D-Klassen selbst, weniger', 'Todesfälle + O5-Outfit'], once: true, needs: 'scp' },
   { id: 'forschung', cat: 'haus', name: 'Forschungszentrum', price: 100000000, desc: ['Riesiges Labor ganz rechts im', 'Mega-Garten: neue SCPs, Erfindungen', 'und Geld verdienen'], once: true, needs: 'gartenmega' },
-  { id: 'wissenschaftler', cat: 'haus', name: 'Wissenschaftler', price: 2000000, desc: ['Arbeitet im Forschungszentrum', '(max. 12) – in der Leitung', 'einer Abteilung zuteilen'], hire: true, needs: 'forschung' },
+  { id: 'wissenschaftler', cat: 'haus', name: 'Wissenschaftler', price: 2000000, desc: ['Arbeitet im Forschungszentrum', '(max. 12) – in der Leitung', 'einer Abteilung zuteilen'], hire: true, descFn: () => ['Arbeitet im Forschungszentrum', 'Eingestellt: ' + fsS.sci + ' / 12', 'in der Leitung zuteilen'], needs: 'forschung' },
   { id: 'scp', cat: 'haus', name: 'SCP Foundation', price: 25000000, desc: ['Geheime Anlage unter deiner Basis:', '3 Etagen voller SCPs –', 'fang sie in Einsätzen ein!'], once: true, needs: 'keller' },
   { id: 'diner', cat: 'haus', name: 'Animatronic Diner', price: 3000000, desc: ['Eine Pizzeria in der Wüste', 'links hinter der Wüstenstraße –', 'mit Ofen, Gästen und Nachtschichten'], once: true },
   { id: 'plantage', cat: 'haus', name: 'Geheime Plantage', price: 1000000, desc: ['Versteckter Raum in der Basis:', 'Kraut anbauen, am Schwarzmarkt', 'teuer verkaufen'], once: true, needs: 'keller' },
@@ -6446,14 +6446,14 @@ function drawWeb(dt) {
   its.forEach((it, i) => {
     const r = Math.floor(i / L.cols) - web.scroll, c = i % L.cols, x = P.x + 25 + c * (L.cw + L.gap), y = L.gy + r * (L.ch + 14);
     if (y > P.y + P.h || y + L.ch < L.gy) return;
-    const own = it.acc ? (wear.accOwned || []).includes(it.acc) : it.once && lief[it.id], lock = (it.needs && !lief[it.needs]) || (it.needs2 && !lief[it.needs2]), ok = !own && !lock && webHave(it) >= it.price, hov = web.hover === it.id;
+    const own = it.acc ? (wear.accOwned || []).includes(it.acc) : it.hire ? fsS.sci >= FS_MAX : it.once && lief[it.id], lock = (it.needs && !lief[it.needs]) || (it.needs2 && !lief[it.needs2]), ok = !own && !lock && webHave(it) >= it.price, hov = web.hover === it.id;
     g.fillStyle = '#fff'; g.fillRect(x, y, L.cw, 132); webPic(it.id, x + L.cw / 2, y + 66, 110);
     outl(it.name, x + L.cw / 2, y + 160, '800 25px "Trebuchet MS", system-ui', '#fff', 5);
     outl('Preis: ' + it.price + ' €' + (webCur(it) === 'bar' ? ' bar' : ''), x + L.cw / 2, y + 194, '800 24px "Trebuchet MS", system-ui', webCur(it) === 'bar' ? '#ffd23a' : '#5aff3a', 5);
-    it.desc.forEach((d, k) => { let fs = 17; g.font = '700 17px "Trebuchet MS", system-ui'; while (fs > 11 && g.measureText(d).width > L.cw - 14) { fs--; g.font = '700 ' + fs + 'px "Trebuchet MS", system-ui'; } outl(d, x + L.cw / 2, y + 224 + k * 24, '700 ' + fs + 'px "Trebuchet MS", system-ui', '#e8e8e8', 4); });
+    (it.descFn ? it.descFn() : it.desc).forEach((d, k) => { let fs = 17; g.font = '700 17px "Trebuchet MS", system-ui'; while (fs > 11 && g.measureText(d).width > L.cw - 14) { fs--; g.font = '700 ' + fs + 'px "Trebuchet MS", system-ui'; } outl(d, x + L.cw / 2, y + 224 + k * 24, '700 ' + fs + 'px "Trebuchet MS", system-ui', '#e8e8e8', 4); });
     const b = { x, y: L.ch - 56 + y, w: L.cw, h: 56 };
     g.fillStyle = ok ? (hov ? '#3cff2a' : '#1fd81a') : '#1a7a1a'; g.fillRect(b.x, b.y, b.w, b.h); g.strokeStyle = '#0a3a0a'; g.lineWidth = 3; g.strokeRect(b.x, b.y, b.w, b.h);
-    outl(own ? 'Gekauft' : lock ? 'Gesperrt' : ok ? (it.once ? 'Kaufen' : 'Bestellen') : 'Zu teuer', b.x + b.w / 2, b.y + 29, '800 32px "Trebuchet MS", system-ui', ok ? '#fff' : '#8acc8a', 6);
+    outl(own ? 'Gekauft' : lock ? 'Gesperrt' : ok ? (it.hire ? 'Einstellen' : it.once ? 'Kaufen' : 'Bestellen') : 'Zu teuer', b.x + b.w / 2, b.y + 29, '800 32px "Trebuchet MS", system-ui', ok ? '#fff' : '#8acc8a', 6);
     btns.push({ b, id: it.id, act: () => webOrder(it) });
   });
   g.restore();
