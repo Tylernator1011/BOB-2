@@ -6816,7 +6816,7 @@ function drawPrep() {
   g.restore();
 }
 function drawDinerRoom(R) {
-  const t = performance.now() / 1000;
+  const t = performance.now() / 1000; if (!bp.drag) dnTablesUpd();
   // Wände: unten Fliesen, oben Tapete
   g.fillStyle = '#2a1e3a'; g.fillRect(XL, 0, VW, FLOOR);
   g.fillStyle = '#33264a'; for (let x = Math.floor(XL / 60) * 60; x < XR; x += 60) g.fillRect(x, 0, 30, FLOOR - 120);
