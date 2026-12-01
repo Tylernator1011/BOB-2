@@ -3353,9 +3353,8 @@ Object.assign(OUTFITS, {
       g.fillStyle = '#e8c23a'; g.beginPath(); g.arc(x + w - 60, y + 54, 24, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#111'; g.font = '900 20px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('O5', x + w - 60, y + 55); },
     front: (bx, by, hx, hy, t) => { g.lineWidth = 4.5; g.strokeStyle = '#111'; const o = 6 * t;
       cube(hx - 14 + o, hy - 40, HEAD.w + 28, 60, DEPTH + 16, mkPal('#141418', '#24242c'), true, t);
-      g.fillStyle = '#0a0a0c'; g.fillRect(hx - 14 + o, hy + 14, 30, HEAD.h - 20); g.fillRect(hx + HEAD.w - 16 + o, hy + 14, 30, HEAD.h - 20);
-      g.fillStyle = 'rgba(10,10,12,.92)'; g.beginPath(); g.roundRect(hx + 14 + o, hy + 20, HEAD.w - 28, HEAD.h - 40, 18); g.fill(); g.stroke();
-      g.fillStyle = '#e8e8f0'; g.beginPath(); g.ellipse(hx + HEAD.w / 2 - 42 + o, hy + 74, 14, 8, 0, 0, 7); g.ellipse(hx + HEAD.w / 2 + 42 + o, hy + 74, 14, 8, 0, 0, 7); g.fill();
+      g.fillStyle = '#000'; g.fillRect(hx, hy + 18, HEAD.w, HEAD.h - 18); g.strokeRect(hx, hy + 18, HEAD.w, HEAD.h - 18);
+      g.fillStyle = '#fff'; g.beginPath(); g.ellipse(hx + HEAD.w / 2 - 44 + o, hy + 80, 16, 10, 0, 0, 7); g.ellipse(hx + HEAD.w / 2 + 44 + o, hy + 80, 16, 10, 0, 0, 7); g.fill();
       g.fillStyle = '#e8c23a'; g.font = '900 30px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('O5', hx + HEAD.w / 2 + o, hy - 10); } },
   minenarbeiter: { name: 'Minenarbeiter', bp: mkPal('#ff7a1a', '#ff9440'), noText: true,
     bodyFront: (x, y, w, h) => { g.strokeStyle = '#111'; g.lineWidth = 4; g.fillStyle = '#e8e8e8'; g.fillRect(x, y + 50, w, 14); g.fillRect(x, y + 100, w, 14); g.fillStyle = '#5a5f6a'; g.fillRect(x + w / 2 - 6, y, 12, h); g.fillStyle = '#3a2a1a'; g.fillRect(x, y + h - 26, w, 14); },
