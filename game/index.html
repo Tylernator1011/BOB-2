@@ -31,7 +31,7 @@ canvas{display:block;width:100vw;height:100vh;touch-action:none}
 <script>
 
 {
-const cv = document.getElementById('c'), g = cv.getContext('2d');
+const cv = document.getElementById('c'); let g = cv.getContext('2d');
 // Admin-Hotkey: BOB1011 einmal irgendwo im Spiel tippen -> dieses Gerät ist freigeschaltet.
 // Danach öffnet F9 (oder Alt+A) das Admin-Menü sofort. Andere Geräte/Spieler haben den Hotkey nicht.
 function openAdmin() { togglePhone(true); phone.locked = false; phone.app = 'admin'; }
@@ -2471,22 +2471,25 @@ function tint(col) {
   x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height);
   return tinted[col] = c;
 }
+// Brandschrift: teure Effekte (Blur, Schatten) einmal vorberechnen, pro Bild nur noch zeichnen
+let burnCache = null;
+function burnLayers(w, h) {
+  if (burnCache && burnCache.w === w && burnCache.h === h) return burnCache;
+  const glow = tint('#ff5a00'), char = tint('#1c0c04'), edge = tint('#3a1606'); if (!glow || !char || !edge) return null;
+  const P = 40, mk = () => { const c = document.createElement('canvas'); c.width = Math.ceil(w + P * 2); c.height = Math.ceil(h + P * 2); return c; };
+  const base = mk(), bx = base.getContext('2d'); bx.globalAlpha = 0.55; bx.filter = 'blur(5px)'; bx.drawImage(edge, P - 3, P - 2, w + 6, h + 4); bx.filter = 'none';
+  const gl = mk(), gx = gl.getContext('2d'); gx.shadowColor = '#ff8a00'; gx.shadowBlur = 22; gx.drawImage(glow, P - 4, P - 3, w + 8, h + 6); gx.drawImage(glow, P - 4, P - 3, w + 8, h + 6);
+  return burnCache = { w, h, P, base, gl };
+}
 function drawBurn(d, top) {
-  const glow = tint('#ff5a00'), char = tint('#1c0c04'), ember = tint('#ffb000');
-  if (!glow) return;
-  const w = d.w - 22, h = w * burnMask.height / burnMask.width, x = d.x + 11, y = top + 28;
+  const char = tint('#1c0c04'), ember = tint('#ffb000');
+  const w = d.w - 22, h = w * burnMask.height / burnMask.width, x = d.x + 11, y = top + 28, L = burnLayers(w, h);
+  if (!L) return;
   const pulse = 0.75 + 0.25 * Math.sin(performance.now() / 260) * Math.sin(performance.now() / 610);
   g.save();
-  // angekokelter Rand um die Schrift
-  g.globalAlpha = 0.55; g.filter = 'blur(5px)'; g.drawImage(tint('#3a1606'), x - 3, y - 2, w + 6, h + 4);
-  g.filter = 'none';
-  // Glut
-  g.globalAlpha = 0.9 * pulse; g.shadowColor = '#ff8a00'; g.shadowBlur = 22;
-  g.drawImage(glow, x - 4, y - 3, w + 8, h + 6); g.drawImage(glow, x - 4, y - 3, w + 8, h + 6);
-  g.shadowBlur = 0; g.globalAlpha = 1;
-  // verkohlte Schrift
+  g.drawImage(L.base, x - L.P, y - L.P);
+  g.globalAlpha = 0.9 * pulse; g.drawImage(L.gl, x - L.P, y - L.P); g.globalAlpha = 1;
   g.drawImage(char, x, y, w, h);
-  // glühende Mitte
   g.globalAlpha = 0.3 * pulse; g.drawImage(ember, x + w * 0.06, y + h * 0.08, w * 0.88, h * 0.84);
   g.restore();
 }
@@ -7031,14 +7034,18 @@ function drawWildnis(R) {
       g.fillStyle = 'rgba(255,170,110,.35)'; g.beginPath(); g.moveTo(-380, -4); g.bezierCurveTo(-250, -80, -80, -30, 60, -60); g.bezierCurveTo(200, -90, 320, -34, 390, -2); g.bezierCurveTo(300, -40, 200, -70, 60, -44); g.bezierCurveTo(-80, -20, -240, -66, -380, -4); g.fill(); g.restore(); }
   }
   const sx0 = Math.floor((XL - 120) / 210), sx1 = Math.floor((XR + 120) / 210), sy0 = Math.floor((y0 - 40) / 210), sy1 = Math.floor((y1 + 300) / 210);
+  // Bodentextur + Blumen gesammelt zeichnen (wenige große Pfade statt hunderter kleiner)
+  const GP = { wald: new Path2D(), wiese: new Path2D() }, PB = { canyon: new Path2D(), berg: new Path2D(), sand: new Path2D() }, ST = new Path2D(), FL = [new Path2D(), new Path2D(), new Path2D(), new Path2D()], FC = new Path2D();
   for (let cy = sy0; cy <= sy1; cy++) for (let cx = sx0; cx <= sx1; cx++) {
     const it = wSmall(cx, cy);
-    // Grashalme / Steinchen als Bodentextur
     const gx = cx * 210 + wHash(cx, cy, 11) * 210, gy = cy * 210 + wHash(cx, cy, 12) * 210, b = wBiome(gx, gy);
-    if (b === 'wald' || b === 'wiese') { g.strokeStyle = b === 'wald' ? '#2c7a2a' : '#3e9a32'; g.lineWidth = 3; g.beginPath(); g.moveTo(gx, gy); g.lineTo(gx - 7, gy - 16); g.moveTo(gx, gy); g.lineTo(gx, gy - 20); g.moveTo(gx, gy); g.lineTo(gx + 7, gy - 16); g.stroke(); }
-    else { g.fillStyle = b === 'canyon' ? 'rgba(120,50,20,.35)' : b === 'berg' ? 'rgba(80,86,94,.35)' : 'rgba(170,120,60,.3)'; g.beginPath(); g.ellipse(gx, gy, 8, 5, 0, 0, 7); g.ellipse(gx + 16, gy + 6, 5, 3, 0, 0, 7); g.fill(); }
-    if (it && it.k === 'blumen') { for (let k = 0; k < 5; k++) { const fx = it.x + (wHash(cx, cy, 20 + k) - 0.5) * 90, fy = it.y + (wHash(cx, cy, 30 + k) - 0.5) * 50; g.strokeStyle = '#2c7a2a'; g.lineWidth = 2; g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx, fy - 14); g.stroke(); g.fillStyle = ['#ff5a7a', '#ffd23a', '#fff', '#b07aff'][k % 4]; g.beginPath(); g.arc(fx, fy - 16, 6, 0, 7); g.fill(); g.fillStyle = '#ffb020'; g.beginPath(); g.arc(fx, fy - 16, 2.4, 0, 7); g.fill(); } }
+    if (b === 'wald' || b === 'wiese') { const P = GP[b]; P.moveTo(gx, gy); P.lineTo(gx - 7, gy - 16); P.moveTo(gx, gy); P.lineTo(gx, gy - 20); P.moveTo(gx, gy); P.lineTo(gx + 7, gy - 16); }
+    else { const P = PB[b === 'canyon' ? 'canyon' : b === 'berg' ? 'berg' : 'sand']; P.moveTo(gx + 8, gy); P.ellipse(gx, gy, 8, 5, 0, 0, 7); P.moveTo(gx + 21, gy + 6); P.ellipse(gx + 16, gy + 6, 5, 3, 0, 0, 7); }
+    if (it && it.k === 'blumen') for (let k = 0; k < 5; k++) { const fx = it.x + (wHash(cx, cy, 20 + k) - 0.5) * 90, fy = it.y + (wHash(cx, cy, 30 + k) - 0.5) * 50; ST.moveTo(fx, fy); ST.lineTo(fx, fy - 14); FL[k % 4].moveTo(fx + 6, fy - 16); FL[k % 4].arc(fx, fy - 16, 6, 0, 7); FC.moveTo(fx + 2.4, fy - 16); FC.arc(fx, fy - 16, 2.4, 0, 7); }
   }
+  g.lineWidth = 3; g.strokeStyle = '#2c7a2a'; g.stroke(GP.wald); g.strokeStyle = '#3e9a32'; g.stroke(GP.wiese);
+  g.fillStyle = 'rgba(120,50,20,.35)'; g.fill(PB.canyon); g.fillStyle = 'rgba(80,86,94,.35)'; g.fill(PB.berg); g.fillStyle = 'rgba(170,120,60,.3)'; g.fill(PB.sand);
+  g.strokeStyle = '#2c7a2a'; g.lineWidth = 2; g.stroke(ST); ['#ff5a7a', '#ffd23a', '#fff', '#b07aff'].forEach((c, i) => { g.fillStyle = c; g.fill(FL[i]); }); g.fillStyle = '#ffb020'; g.fill(FC);
   g.strokeStyle = LINE; g.lineWidth = 4;
   // Weg-Markierung am Eingang
   if (XR > 600) { g.fillStyle = 'rgba(150,110,60,.45)'; g.beginPath(); g.ellipse(1250, 640, 420, 70, 0, 0, 7); g.fill(); }
@@ -7048,7 +7055,7 @@ function wildList(list) {
   const bx0 = Math.floor((XL - 900) / 1100), bx1 = Math.floor((XR + 900) / 1100), by0 = Math.floor((y0 - 200) / 1100), by1 = Math.floor((y1 + 1300) / 1100);
   for (let cy = by0; cy <= by1; cy++) for (let cx = bx0; cx <= bx1; cx++) { const f = wBig(cx, cy); if (f && (f.k === 'berg' || f.k === 'mesa')) list.push({ y: f.y, f: () => drawWildBig(f) }); }
   const sx0 = Math.floor((XL - 160) / 210), sx1 = Math.floor((XR + 160) / 210), sy0 = Math.floor((y0 - 40) / 210), sy1 = Math.floor((y1 + 420) / 210);
-  for (let cy = sy0; cy <= sy1; cy++) for (let cx = sx0; cx <= sx1; cx++) { const it = wSmall(cx, cy); if (it && it.k !== 'blumen') list.push({ y: it.y, f: () => drawWildSmall(it) }); }
+  for (let cy = sy0; cy <= sy1; cy++) for (let cx = sx0; cx <= sx1; cx++) { const it = wSmall(cx, cy); if (it && it.k !== 'blumen') list.push({ y: it.y, f: () => drawWildSmallCached(it) }); }
   list.push({ y: 560, f: drawWildSchild });
   list.push({ y: WW.y, f: drawWWDoor });
 }
@@ -7082,8 +7089,16 @@ function drawWildBig(f) {
   }
   g.restore();
 }
-function drawWildSmall(it) {
-  const t = performance.now() / 1000; g.save(); g.translate(it.x, it.y); g.scale(it.s * it.f, it.s); g.lineWidth = 4 / it.s; g.strokeStyle = LINE; g.lineJoin = 'round';
+// Kleine Wildnis-Objekte einmal als Bild vorzeichnen und dann nur noch kopieren (viel schneller)
+const wsSpr = new Map();
+function drawWildSmallCached(it) {
+  const key = it.k + (it.snow ? '|s' : ''); let c = wsSpr.get(key);
+  if (!c) { const RS = 1.5; c = document.createElement('canvas'); c.width = 340 * RS; c.height = 360 * RS; const cx = c.getContext('2d'); cx.scale(RS, RS); cx.translate(170, 330);
+    const old = g; g = cx; try { drawWildSmall({ k: it.k, x: 0, y: 0, s: 1, f: 1, snow: it.snow }, true); } finally { g = old; } wsSpr.set(key, c); }
+  g.save(); g.translate(it.x, it.y); g.scale(it.s * it.f, it.s); g.drawImage(c, -170, -330, 340, 360); g.restore();
+}
+function drawWildSmall(it, still) {
+  const t = still ? 0 : performance.now() / 1000; g.save(); g.translate(it.x, it.y); g.scale(it.s * it.f, it.s); g.lineWidth = 4 / it.s; g.strokeStyle = LINE; g.lineJoin = 'round';
   const sh = (rx, ry) => { g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(0, 2, rx, ry, 0, 0, 7); g.fill(); };
   const rad = (x, y, r, c0, c1, c2) => { const gr = g.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r); gr.addColorStop(0, c0); gr.addColorStop(0.55, c1); gr.addColorStop(1, c2); return gr; };
   const blobs = (C, fill) => { g.fillStyle = LINE; for (const [x, y, r] of C) { g.beginPath(); g.arc(x, y, r + 4 / it.s, 0, 7); g.fill(); } g.fillStyle = fill; for (const [x, y, r] of C) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } };
