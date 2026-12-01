@@ -6943,9 +6943,9 @@ const DN_STAT = { 0: { e: 3 }, 1: { e: 3 }, 2: { e: 4 }, 3: { e: 3 }, 5: { s: 1,
   23: { s: 3 }, 24: { s: 1 }, 25: { s: 1 }, 26: { a: 1 }, 27: { s: 1, e: 1 }, 28: { s: 1 }, 29: { s: 2 }, 30: { s: 1 }, 31: { s: 2 }, 32: { a: 1 },
   33: { a: 2 }, 34: { a: 1 }, 35: { a: 3, e: 1 }, 36: { e: 2 }, 37: { a: 3 }, 38: { a: 2 }, 39: { a: 1 } };
 function dnStats() { const r = { a: 0, s: 0, e: 0 };
-  const seen = {}; dinerS.furn.forEach((id, i) => { if (dinerS.fpos && dinerS.fpos[i] === 'lager') return; seen[id] = (seen[id] || 0) + 1; if (seen[id] > 3) return; const F = DN_FURN[id], st = F && DN_STAT[F.spr]; if (st) for (const k in st) r[k] += st[k]; });
+  const seen = {}; dinerS.furn.forEach((id, i) => { if (dinerS.fpos && dinerS.fpos[i] === 'lager') return; seen[id] = (seen[id] || 0) + 1; const F = DN_FURN[id], st = F && DN_STAT[F.spr]; if (st) for (const k in st) if (k === 'e' || seen[id] <= 3) r[k] += st[k]; });
   for (const id of dinerS.anis) { const A = ANIMS[id]; if (A) r.e += 1 + Math.floor(A.diff / 3); }
-  r.b = Math.round(r.a * 2 + r.s * 1.5 + r.e * 2); return r; }
+  r.e = Math.min(50, r.e); r.b = Math.round(r.a * 2 + r.s * 1.5 + r.e * 2); return r; }
 function dnBonus() { return 1 + dnStats().b / 100; }
 function dnQual(F) { const st = DN_STAT[F.spr] || {}, n = (st.a || 0) + (st.s || 0) + (st.e || 0); return n >= 4 ? 'Hervorragend' : n >= 3 ? 'Sehr Gut' : n >= 2 ? 'Gut' : 'Okay'; }
 // kleine Geräusche (nur im Diner)
@@ -7025,7 +7025,7 @@ function drawDinerMenu(dt) {
   // Werte
   const S = dnStats(); dmBox(DMB.stats, '#5a78d8');
   [['Atmosphäre:', S.a, '#ffb0e0'], ['Gesundheit & Sicherheit:', S.s, '#a0ffb0'], ['Entertainment:', S.e, '#ffe07a']].forEach(([l, v, c], i) => { const y = 640 + i * 46; dmTxt(l, 60, y, dmFit(l, 370, 30)); dmTxt(String(v), 470, y, 32, 'center');
-    g.fillStyle = '#fff'; g.lineWidth = 4; g.strokeStyle = '#111'; g.beginPath(); g.roundRect(510, y - 16, 160, 32, 4); g.fill(); g.stroke(); g.fillStyle = c; g.fillRect(514, y - 12, 152 * Math.min(1, v / 40), 24); });
+    g.fillStyle = '#fff'; g.lineWidth = 4; g.strokeStyle = '#111'; g.beginPath(); g.roundRect(510, y - 16, 160, 32, 4); g.fill(); g.stroke(); g.fillStyle = c; g.fillRect(514, y - 12, 152 * Math.min(1, v / (i === 2 ? 50 : 40)), 24); if (i === 2 && v >= 50) dmTxt('MAX', 590, y + 1, 20, 'center'); });
   dmTxt('Bonus Einnahmen:', 60, 778, 30); dmTxt('+' + S.b + ' %', 470, 778, 32, 'center', S.b ? '#0a5a1f' : '#111');
   // Stummschalten
   dmBox(DMB.mute, dmSnd.mute ? '#ffb02a' : '#a0a0a0', 5); dmTxt(dmSnd.mute ? 'Ton an' : 'Stummschalten', 177, 878, 30, 'center');
@@ -10492,6 +10492,7 @@ function drawSeasonAir(dt) {
 // Große Updates
 OUTFITS.bobi.abil = ['welle'];
 const BIG_UPDATES = [
+  ['2.4.3', 'Entertainment-Limit', 'Entertainment geht jetzt bis 50 – jedes Gerät zählt, egal wie oft.'],
   ['2.4.2', 'Stühle drehen & Lager stapeln', 'Stühle lassen sich in 4 Richtungen drehen (vorne, Seite, hinten). Gleiche Sachen im Lager werden gestapelt.'],
   ['2.4.1', 'Unbegrenzt + Drehen', 'Diner-Möbel kann man jetzt so oft kaufen, wie man will, und im Blueprint Mode mit R, dem Mausrad oder dem Drehen-Knopf drehen.'],
   ['2.4', 'Diner-Personal', 'Neu im Diner-Menü unter Personal: bis zu 5 Pizzabäcker, die selbst backen und servieren, und ein Nachtwächter, der von 0 bis 6 Uhr die Nachtschicht übernimmt.'],
