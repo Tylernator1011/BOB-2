@@ -11024,6 +11024,7 @@ function drawSeasonAir(dt) {
 // Große Updates
 OUTFITS.bobi.abil = ['welle'];
 const BIG_UPDATES = [
+  ['2.8.5', 'FPS-Diagnose', 'Die FPS-Anzeige zeigt jetzt auch, wie lange der Spiel-Code braucht und welche Grafikkarte benutzt wird.'],
   ['2.8.4', 'FPS-Anzeige', 'Die FPS-Anzeige liegt jetzt immer ganz oben.'],
   ['2.8.3', 'FPS-Einstellungen', 'Im Handy unter Einstellungen: FPS-Limit (30 bis 144 oder aus) und eine FPS-Anzeige zum An- und Ausschalten.'],
   ['2.8.2', 'Mehr FPS', 'Räume mit festem Hintergrund werden nur noch einmal gemalt und dann wiederverwendet. Die PC-App nutzt jetzt immer die Grafikkarte. Aussehen bleibt gleich.'],
@@ -13084,16 +13085,23 @@ addEventListener('resize', fit); fit();
 let last = performance.now(), doorLock = false;
 let lastErr = null, errCount = 0;
 // FPS-Limit und FPS-Anzeige
-const FPS = { lim: 0, show: false, last: 0, n: 0, t0: 0, val: 0 }; try { Object.assign(FPS, JSON.parse(localStorage.getItem('bob-fps') || '{}')); } catch (e) {}
+const FPS = { lim: 0, show: false, last: 0, n: 0, t0: 0, val: 0, js: 0 }; try { Object.assign(FPS, JSON.parse(localStorage.getItem('bob-fps') || '{}')); } catch (e) {}
 const FPS_OPT = [0, 30, 60, 90, 120, 144];
 function saveFps() { try { localStorage.setItem('bob-fps', JSON.stringify({ lim: FPS.lim, show: FPS.show })); } catch (e) {} }
 function fpsName() { return FPS.lim ? FPS.lim + ' FPS' : 'kein Limit'; }
-function drawFps() { if (!FPS.show) return; const txt = FPS.val + ' FPS'; g.save(); g.font = '800 18px system-ui'; const w = g.measureText(txt).width + 22; g.fillStyle = 'rgba(0,0,0,.55)'; g.beginPath(); g.roundRect(XL + 12, H - 52, w, 34, 10); g.fill();
-  g.fillStyle = FPS.val >= 55 ? '#7aff9a' : FPS.val >= 30 ? '#ffd23a' : '#ff6a5a'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(txt, XL + 23, H - 34); g.restore(); }
+let GPU_NAME = null;
+function gpuName() { if (GPU_NAME !== null) return GPU_NAME; GPU_NAME = '?'; try { const c = document.createElement('canvas'), gl = c.getContext('webgl') || c.getContext('experimental-webgl'); if (gl) { const e = gl.getExtension('WEBGL_debug_renderer_info'); GPU_NAME = String(e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)); } else GPU_NAME = 'kein WebGL'; } catch (e) {} return GPU_NAME; }
+function gpuSoft() { return /swiftshader|software|llvmpipe|basic render|kein webgl/i.test(gpuName()); }
+function drawFps() { if (!FPS.show) return; const txt = FPS.val + ' FPS', sub = 'Spiel-Code ' + FPS.js.toFixed(1) + ' ms · ' + gpuName().replace(/^ANGLE \(|\)$/g, '').slice(0, 60); g.save(); g.font = '800 18px system-ui'; const w = g.measureText(txt).width + 22;
+  g.fillStyle = 'rgba(0,0,0,.6)'; g.beginPath(); g.roundRect(XL + 12, H - 52, w, 34, 10); g.fill();
+  g.fillStyle = FPS.val >= 55 ? '#7aff9a' : FPS.val >= 30 ? '#ffd23a' : '#ff6a5a'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(txt, XL + 23, H - 34);
+  g.font = '700 13px system-ui'; const w2 = g.measureText(sub).width + 18; g.fillStyle = 'rgba(0,0,0,.6)'; g.beginPath(); g.roundRect(XL + w + 20, H - 48, w2, 26, 8); g.fill(); g.fillStyle = '#fff'; g.fillText(sub, XL + w + 29, H - 35);
+  if (gpuSoft()) { const m = 'Grafikkarte wird NICHT benutzt – alles malt der Prozessor!'; g.font = '800 15px system-ui'; const w3 = g.measureText(m).width + 20; g.fillStyle = 'rgba(160,20,20,.85)'; g.beginPath(); g.roundRect(XL + 12, H - 86, w3, 28, 8); g.fill(); g.fillStyle = '#fff'; g.fillText(m, XL + 22, H - 72); }
+  g.restore(); }
 function frame(t) {
   if (FPS.lim) { const iv = 1000 / FPS.lim; if (t - FPS.last < iv - 1.5) { requestAnimationFrame(frame); return; } FPS.last = t - Math.min(iv, (t - FPS.last) % iv); }
   FPS.n++; if (t - FPS.t0 >= 500) { FPS.val = Math.round(FPS.n * 1000 / (t - FPS.t0)); FPS.n = 0; FPS.t0 = t; }
-  try { frameBody(t); }
+  const fj = performance.now(); try { frameBody(t); FPS.js = FPS.js * 0.9 + (performance.now() - fj) * 0.1; }
   catch (e) { errCount++; lastErr = { msg: String(e && e.message || e), at: String(e && e.stack || '').split('\n')[1] || '', t: performance.now() }; console.error(e);
     try { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.fillStyle = 'rgba(160,20,20,.85)'; g.fillRect(10, H - 70, 760, 60); g.fillStyle = '#fff'; g.font = '700 15px system-ui'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('Fehler (bitte Screenshot an Claude): ' + lastErr.msg.slice(0, 80), 20, H - 52); g.fillText(lastErr.at.trim().slice(0, 90), 20, H - 28); } catch (e2) {}
     requestAnimationFrame(frame); }
