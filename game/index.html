@@ -219,6 +219,7 @@ const ROOMS = {
   mmo_under: { name: 'Unterwelt', kind: 'mmo', mmo: true, zone: 'under', outside: true, exits: {}, wide: [-100, 4300] },
   wildstr: { name: 'Waldstraße', outside: true, kind: 'wildstr', exits: { l: 'wildnis' }, maxY: H - 175, wide: [-1900, 1500],
               stop: { x: 1000, name: 'Wildnis', dests: ['haltestelle', 'tierladen', 'moebelhaus'] } },
+  dinerbuero: { name: 'Diner-Büro', kind: 'dinerbuero', exits: {}, wide: [-100, 1300], maxY: H - 30 },
   diner: { name: 'Animatronic Diner', kind: 'diner', exits: {}, wide: [-520, 5760], tall: 620, maxY: H - 30 + 620,
            arches: [{ x: -290, to: 'wueste', ax: -1100, ay: -150, label: 'Wüste' }] },
   westen: { name: 'Dusty Gulch', outside: true, kind: 'westen', exits: {}, wide: [-650, 2700], maxY: H - 30,
@@ -2549,6 +2550,7 @@ function room() {
   else if (R.kind === 'wildnis') drawWildnis(R);
   else if (R.kind === 'westen') drawWestenRoom(R);
   else if (R.kind === 'diner') drawDinerRoom(R);
+  else if (R.kind === 'dinerbuero') drawDinerBueroRoom(R);
   else if (R.kind === 'mmo') drawMmoRoom(R);
   else if (R.kind === 'wildstr') drawWildStrasse(R);
   else if (R.kind === 'mine') drawMineRoom(R);
@@ -3973,7 +3975,7 @@ function kasse() { return (ROOMS[cur].objs || []).find(o => o.type === 'kasse');
 const JOB_SPOTS = { polizei: ['wache', 'theke'], anwalt: ['gerichtssaal', 'gtisch'], richter: ['gerichtssaal', 'richterbank'] };
 function nearRevier() { if (!(job && JOB_SPOTS[job.id] && onShift() && !fade.dir)) return null; const [rm, ty] = JOB_SPOTS[job.id]; if (cur !== rm) return null; const o = (ROOMS[rm].objs || []).find(o => o.type === ty && (ty !== 'gtisch' || o.vert)); return o && Math.abs(bob.x - (o.x + o.w / 2)) < 280 && Math.abs(bob.y - o.base) < 180 ? o : null; }
 function nearKasse() { const k = kasse(); return job && job.id === 'kasse' && onShift() && k && !fade.dir && Math.abs(bob.x - (k.x + k.w / 2)) < 260 && Math.abs(bob.y - k.base) < 170; }
-function canInteract() { return !web.open && !kal.open && !(apo.on && AP.act) && !tres.on && !chase.on && !stz.on && !menu.open && !wr.open && !phone.open && !shopCat.open && !wk.on && !race.on && !dn.on && !dm.on && !kz.on && !sleepFx && !pp.open && !bag.open && (nearStop() || nearDinerDoor() || nearGuest() || nearOven() || nearPrep() || nearWWDoor() || nearWWHost() || nearPT() || nearHaendler() || nearSchrank() || nearBox() || nearKasse() || nearPakete() || nearSchalter() || nearBett() || nearPet() || nearFurn('topf') || nearFurn('herd') || nearFurn('napf') || nearMuell() || nearFurn('trophaeenregal') || nearGulli() || nearLeiter() || nearSchatz() || nearStand() || nearNpc() || nearDrop() || nearRaub() || nearGuard() || nearPritsche() || nearWerkbank() || nearTerminal() || nearLoot() || nearTakedown() || nearDropBox() || nearHausDoor() || !!AP.inside || apoFloorSleep() || nearFurn('gamingtisch') || nearPkg() || nearHundehaus() || nearRevier() || nearKalender() || nearBotaniker() || nearAussenBot() || nearTeich() || nearFischer() || nearMitbewohner() || nearErz() || !!nearOre() || nearZM() || nearBB() || nearGear() || nearAtm() || !!nearKiste() || !!nearCharBox() || !!mmoNear()); }
+function canInteract() { return !web.open && !kal.open && !(apo.on && AP.act) && !tres.on && !chase.on && !stz.on && !menu.open && !wr.open && !phone.open && !shopCat.open && !wk.on && !race.on && !dn.on && !dm.on && !kz.on && !bp.on && !sleepFx && !pp.open && !bag.open && (nearStop() || nearDinerDoor() || nearGuest() || nearOven() || nearPrep() || nearWWDoor() || nearWWHost() || nearPT() || nearHaendler() || nearSchrank() || nearBox() || nearKasse() || nearPakete() || nearSchalter() || nearBett() || nearPet() || nearFurn('topf') || nearFurn('herd') || nearFurn('napf') || nearMuell() || nearFurn('trophaeenregal') || nearGulli() || nearLeiter() || nearSchatz() || nearStand() || nearNpc() || nearDrop() || nearRaub() || nearGuard() || nearPritsche() || nearWerkbank() || nearTerminal() || nearLoot() || nearTakedown() || nearDropBox() || nearHausDoor() || !!AP.inside || apoFloorSleep() || nearFurn('gamingtisch') || nearPkg() || nearHundehaus() || nearRevier() || nearKalender() || nearBotaniker() || nearAussenBot() || nearTeich() || nearFischer() || nearMitbewohner() || nearErz() || !!nearOre() || nearZM() || nearBB() || nearGear() || nearAtm() || !!nearKiste() || !!nearCharBox() || !!mmoNear()); }
 
 // ---------- Kleiderschrank ----------
 const wr = { open: false, scroll: 0, sel: 0, just: false };
@@ -4673,6 +4675,7 @@ cv.addEventListener('pointerdown', e => { if (e.button === 2) return; const [x, 
   if (dn.on) { dnDown(x, y); return; }
   if (dm.on) { dmDown(x, y); return; }
   if (kz.on) { kzDown(x, y); return; }
+  if (bp.on) { bpDown(x, y); return; }
   if (race.on) { raceDown(x, y); return; }
   if (dinerBtnClick(x, y)) return;
   if (wk.on) { workDown(x, y); return; }
@@ -5689,7 +5692,7 @@ const APPS = [
   { id: 'einst', name: 'Optionen', col: '#4b5563' },
 ];
 setTimeout(() => { if (dw.access && !APPS.some(a => a.id === 'darkweb')) APPS.push({ id: 'darkweb', name: 'Darkweb', col: '#0b0f0c' }); });
-function canPhone() { return !fish.on && !vs.open && !kb.open && !web.open && !kal.open && !tres.on && !chase.on && !stz.on && !build.on && !wr.open && !menu.open && !bus && !fade.dir && !shopCat.open && !wk.on && !race.on && !dn.on && !dm.on && !kz.on && !sleepFx && !pp.open && !bag.open; }
+function canPhone() { return !fish.on && !vs.open && !kb.open && !web.open && !kal.open && !tres.on && !chase.on && !stz.on && !build.on && !wr.open && !menu.open && !bus && !fade.dir && !shopCat.open && !wk.on && !race.on && !dn.on && !dm.on && !kz.on && !bp.on && !sleepFx && !pp.open && !bag.open; }
 function togglePhone(on) { if (mmo.on && (on ?? !phone.open)) { phone.open = false; if (!MM.link) mmoMainMenu(); return; } phone.open = on ?? !phone.open; phone.app = null; if (phone.open) resetLock(); keys.clear(); joy.on = false; }
 function appRect(i) { const s = phoneScreen(), cols = 3, cw = (s.w - 40) / cols; return { x: s.x + 20 + (i % cols) * cw + (cw - 92) / 2, y: s.y + 230 + Math.floor(i / cols) * 140, w: 92, h: 92 }; }
 function openApp(id) {
@@ -6745,8 +6748,6 @@ function drawPizza(x, y, s, p) {
 // --- Innen ---
 const DN_TSLOTS = [{ x: 380, y: 760 }, { x: 1250, y: 760 }, { x: 2120, y: 760 }, { x: 800, y: 1120 }, { x: 1700, y: 1120 }, { x: 2560, y: 1120 }];
 let DN_TABLES = [];
-function dnTablesUpd() { DN_TABLES = dnOfKind('tisch').slice(0, 6).map((id, i) => ({ ...DN_TSLOTS[i], id })); }
-dnTablesUpd();
 const DN_STAGES = [150, 600, 1050, 1500, 1950, 2400], DN_WALL = [375, 825, 1275, 1725, 2175, 2625, 2950, 3250, 3550, -80, 75], DN_FLOOR = [2750, 2880, 3010, 3140, 3270, 3400, 3530, 3660, 2690, 2820, 2950, 3080, 3210, 3340, 3470, 3600, 3000, 3300, 3600, 3900, 4200];
 const PZ_PREP = { x: 3950, y: 600 }, PZ_OVEN = { x: 4330, y: 600 }, DN_OFFICE = { x0: 4660, x1: 5620 };
 const pz = { carry: null, oven: null, guests: [], spawnT: 8, say: null };
@@ -6767,7 +6768,7 @@ const DN_GOUT = ['hoodie', 'punk', 'gangster', 'liefer', 'orange', 'gruen'];
 let dnLastT = performance.now();
 function dinerTickT() { const n = performance.now(), dt = Math.min(0.1, (n - dnLastT) / 1000); dnLastT = n; dnDoorsTick(dt); dinerTick(dt); }
 function dinerTick(dt) {
-  if (cur !== 'diner') { pz.guests = []; return; }
+  if (cur !== 'diner' && cur !== 'dinerbuero') { pz.guests = []; return; }
   if (pz.oven) { const was = pz.oven.t; pz.oven.t += dt; if (was < PZ_BAKE && pz.oven.t >= PZ_BAKE) SFX.ding(); }
   if (pz.say) { pz.say.t -= dt; if (pz.say.t <= 0) pz.say = null; }
   const m = gMin(), open = m >= 360 && m < 1380 && !dn.on && DN_TABLES.length;
@@ -6822,29 +6823,28 @@ function drawDinerRoom(R) {
   for (let i = Math.floor(XL / 40); i < XR / 40; i++) for (let r = 0; r < 3; r++) { g.fillStyle = (i + r) % 2 ? '#111' : '#e8e2d2'; g.fillRect(i * 40, FLOOR - 120 + r * 40, 40, 40); }
   g.fillStyle = '#e03a48'; g.fillRect(XL, FLOOR - 128, VW, 10);
   // Wanddeko (gekauft)
-  dnOfKind('wand').forEach((id, i) => { const x = DN_WALL[i % DN_WALL.length], F = DN_FURN[id]; fnSpr(FN_SPR_F, F.spr, x, 24 + F.h, F.h); });
+  dnPlaced('wand').forEach(dnDrawItem);
   // Küchenschild
   g.save(); g.lineWidth = 4; g.strokeStyle = LINE; g.fillStyle = '#e8d28a'; g.beginPath(); g.roundRect(PZ_PREP.x + 40, 120, 260, 60, 10); g.fill(); g.stroke(); g.fillStyle = '#3a2814'; g.font = "900 30px Georgia, serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('KÜCHE', PZ_PREP.x + 170, 151); g.restore();
-  // Büro
-  drawOfficeRoom(DN_OFFICE);
+  // Büro-Außenwand (das Büro selbst ist ein eigener Raum)
+  drawOfficeOutside(DN_OFFICE);
   // Boden: Schachbrett
   const GBd = H + (R.tall || 0); for (let y = FLOOR, r = 0; y < GBd + 60; y += 60, r++) for (let x = Math.floor(XL / 80) * 80; x < XR; x += 80) { g.fillStyle = ((x / 80) + r) % 2 ? '#1a1a1e' : '#e8e2d2'; g.fillRect(x, y, 80, 60); }
   g.fillStyle = 'rgba(40,20,60,.25)'; g.fillRect(XL, FLOOR, VW, GBd + 60 - FLOOR);
-  if (dnCount('teppich')) { const S = FN_SPR_F[33]; if (S.img.complete && S.img.width) { g.save(); g.globalAlpha = 0.95; g.drawImage(S.img, 900, FLOOR + 420, 720, 290); g.restore(); } }
+  dnPlaced('teppich').forEach(it => { if (!(bp.drag && bp.drag.t === 'f' && bp.drag.i === it.i)) dnDrawItem(it); });
   g.fillStyle = LINE; g.fillRect(XL, FLOOR - 3, VW, 6);
   // Bühnen mit Animatronics
-  const nSt = dnCount('buehne');
-  if (dnCount('vorhang') && nSt) for (let i = 0; i < nSt; i++) fnSpr(FN_SPR_F, 35, DN_STAGES[i], FLOOR + 10, 0, 450);
-  for (let i = 0; i < nSt; i++) { const sx = DN_STAGES[i]; fnSpr(FN_SPR_F, 36, sx, FLOOR + 80, 0, 440);
-    dinerS.anis.slice(i * 4, i * 4 + 4).forEach((id, j, arr) => aniDraw(id, arr.length === 1 ? sx : sx - 150 + 300 / (arr.length - 1) * j, FLOOR - 28, 0.82, 'buehne', i * 4 + j)); }
+  const stl = dnStageList(), nSt = stl.length, drg = bp.drag;
+  if (dnCount('vorhang')) for (const it of stl) fnSpr(FN_SPR_F, 35, it.x, FLOOR + 10, 0, 450);
+  for (const it of stl) if (!(drg && drg.t === 'f' && drg.i === it.i)) fnSpr(FN_SPR_F, 36, it.x, FLOOR + 80, 0, 440);
+  dinerS.anis.forEach((id, j) => { if (drg && drg.t === 'a' && drg.i === j) return; const p = dnAniPos(j); if (p) aniDraw(id, p.x, p.y, 0.82, 'buehne', j); });
   // Eingangstür
   drawDinerEntry();
   g.save(); g.lineWidth = 4; g.strokeStyle = LINE; g.fillStyle = '#e8d28a'; g.beginPath(); g.roundRect(-370, FLOOR - 250, 160, 36, 8); g.fill(); g.stroke(); g.fillStyle = '#3a2814'; g.font = '800 17px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('↩ Wüste', -290, FLOOR - 232); g.restore();
   if (!nSt && !dinerS.furn.length) { g.save(); g.fillStyle = 'rgba(255,255,255,.55)'; g.font = '800 26px system-ui'; g.textAlign = 'center'; g.fillText('Noch leer – kauf Bühnen, Tische und Deko über den Diner-Knopf', 600, 300); g.restore(); }
 }
 function drawDinerFloorItems(list) {
-  dnOfKind('boden').forEach((id, i) => { const F = DN_FURN[id], x = DN_FLOOR[i % DN_FLOOR.length], y = i < 8 ? FLOOR + 40 : i < 16 ? FLOOR + 110 : 1350; list.push({ y, f: () => fnSpr(FN_SPR_F, F.spr, x, y, F.h) }); });
-  for (let i = 0; i < Math.min(dnCount('stuhl'), DN_TABLES.length); i++) list.push({ y: DN_TSLOTS[i].y - 2, f: () => drawDinerChair(i) });
+  for (const it of dnIt) { if (it.lager || !(it.kind === 'boden' || it.kind === 'stuhl')) continue; if (bp.drag && bp.drag.t === 'f' && bp.drag.i === it.i) continue; list.push({ y: it.y, f: () => dnDrawItem(it) }); }
 }
 function drawCarry() {
   if (!pz.carry || cur !== 'diner') return; const k = BASE_W / BODY.w * scaleAt(bob.y); drawPizza(bob.x + (bob.turn || 0) * 30, bob.y - 380 * k, 0.6, pz.carry);
@@ -6990,12 +6990,12 @@ function dmIn(b, u, v) { return u > b[0] && u < b[0] + b[2] && v > b[1] && v < b
 function dmDown(x, y) { const T = dmT(), u = (x - T.ox) / T.s, v = (y - T.oy) / T.s;
   if (Math.hypot(u - 1600, v - 30) < 34) { dm.on = false; DSFX.klick(); return; }
   if (dmIn(DMB.moebel, u, v)) dmTab('moebel'); else if (dmIn(DMB.ani, u, v)) dmTab('ani'); else if (dmIn(DMB.nacht, u, v)) dmTab('nacht');
-  else if (dmIn(DMB.bp, u, v)) { dm.bp = !dm.bp; if (dm.tab === 'nacht') dm.tab = 'moebel'; DSFX.klick(); }
+  else if (dmIn(DMB.bp, u, v)) bpStart();
   else if (dmIn(DMB.mute, u, v)) { dmSnd.mute = !dmSnd.mute; try { localStorage.setItem('bob-diner-mute', dmSnd.mute ? '1' : '0'); } catch (e) {} DSFX.klick(); }
   else if (dmIn(DMB.l, u, v)) dmStep(-1); else if (dmIn(DMB.r, u, v)) dmStep(1); else if (dmIn(DMB.kauf, u, v)) dmAct(); }
 addEventListener('keydown', e => { if (!dm.on) return; const c = e.code;
   if (c === 'Escape' || (c === 'KeyE' && performance.now() - dm.t0 > 200)) dm.on = false; else if (c === 'ArrowLeft' || c === 'KeyA') dmStep(-1); else if (c === 'ArrowRight' || c === 'KeyD') dmStep(1);
-  else if (c === 'Enter' || c === 'Space') dmAct(); else if (c === 'Digit1') dmTab('moebel'); else if (c === 'Digit2') dmTab('ani'); else if (c === 'Digit3') dmTab('nacht'); else if (c === 'KeyB') { dm.bp = !dm.bp; if (dm.tab === 'nacht') dm.tab = 'moebel'; }
+  else if (c === 'Enter' || c === 'Space') dmAct(); else if (c === 'Digit1') dmTab('moebel'); else if (c === 'Digit2') dmTab('ani'); else if (c === 'Digit3') dmTab('nacht'); else if (c === 'KeyB') bpStart();
   else if (c === 'ArrowUp' || c === 'KeyW') dmTab(dm.tab === 'nacht' ? 'ani' : 'moebel'); else if (c === 'ArrowDown' || c === 'KeyS') dmTab(dm.tab === 'moebel' ? 'ani' : 'nacht');
   e.preventDefault(); e.stopImmediatePropagation(); }, true);
 function dmIcon(k, cx, cy, s) { g.save(); g.translate(cx, cy); g.scale(s, s); g.lineWidth = 6 / s * s; g.strokeStyle = '#111';
@@ -7010,7 +7010,7 @@ function drawDinerMenu(dt) {
   g.fillStyle = '#dfe3ef'; for (let x = Math.floor(XL / 40) * 40; x < XR; x += 40) for (let y = 0; y < H; y += 40) if ((x / 40 + y / 40) % 2) g.fillRect(x, y, 40, 40);
   g.translate(T.ox, T.oy + (1 - e) * 30); g.scale(T.s, T.s); g.globalAlpha = e; g.lineJoin = 'round';
   // Titel + Bauplan-Reiter
-  dmBox(DMB.bp, dm.bp ? '#ffd23a' : '#5a78d8'); g.save(); g.translate(1588, 312); g.rotate(Math.PI / 2); dmTxt(dm.bp ? 'BLUEPRINT · AN' : 'BLUEPRINT MODE', 0, 0, 40, 'center'); g.restore();
+  dmBox(DMB.bp, dm.bp ? '#ffd23a' : '#5a78d8'); g.save(); g.translate(1588, 312); g.rotate(Math.PI / 2); dmTxt('BLUEPRINT MODE', 0, 0, 40, 'center'); g.restore();
   dmBox(DMB.titel, '#8a9cf0'); dmTxt(DM_TAG[(gDay() + 1) % 7], 836, 76, 72, 'center');
   g.fillStyle = '#e0402a'; g.beginPath(); g.arc(1600, 30, 30, 0, 7); g.fill(); g.lineWidth = 5; g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 7; g.beginPath(); g.moveTo(1588, 18); g.lineTo(1612, 42); g.moveTo(1612, 18); g.lineTo(1588, 42); g.stroke();
   // Reiter
@@ -7057,7 +7057,7 @@ function drawDinerMenu(dt) {
   { const B = FN_SPR_A[0]; if (B.img.complete && B.img.width) { const hh = 350, ww = hh * B.w / B.h; g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(1556, 906, 100, 16, 0, 0, 7); g.fill();
     g.save(); g.translate(1556, 906); g.rotate(Math.sin(tm * 2.2) * 0.04); g.scale(1, 1 + Math.sin(tm * 4.4) * 0.008); g.drawImage(B.img, -ww / 2, -hh, ww, hh); g.restore(); } }
   if (fl && fl.txt) { g.globalAlpha = Math.min(1, fl.t * 3); dmBox([500, 420, 680, 80], '#ffd23a'); dmTxt(fl.txt, 840, 462, 32, 'center'); g.globalAlpha = 1; }
-  g.globalAlpha = 0.6; dmTxt('← → blättern · Enter kaufen · 1/2/3 Reiter · B Blueprint · Esc zu', 836, 930, 18, 'center'); g.restore();
+  g.globalAlpha = 0.6; dmTxt('← → blättern · Enter kaufen · 1/2/3 Reiter · B Blueprint (platzieren) · Esc zu', 836, 930, 18, 'center'); g.restore();
 }
 // ---------- Küche: Pizza belegen + Ofen (Vollbild) ----------
 const kz = { on: false, mode: 'prep', p: null, anim: null, hint: null, shake: 0, t0: 0, crumbs: [] };
@@ -7252,6 +7252,8 @@ function dnDoorsTick(dt) { const k = Math.min(1, dt * 7);
   if (cur === 'wueste' && lief.diner) { const near = Math.abs(bob.x - DN.x) < 130 && bob.y > DN.y - 70 && bob.y < DN.y + 200; const tgt = near ? 1 : 0; if ((tgt > 0.5) !== (dnDoorO > 0.5) && Math.abs(tgt - dnDoorO) > 0.9) DSFX.tuer(); dnDoorO += (tgt - dnDoorO) * k;
     if (dnDoorO > 0.7 && !fade.dir && Math.abs(bob.x - DN.x) < 60 && bob.y < DN.y + 30 && performance.now() > dnDoorLock) { dnDoorLock = performance.now() + 1500; dnDoorI = 1; go('diner', [-290, FLOOR + 130]); } }
   else dnDoorO = 0;
+  dnOfficeWalk();
+  if (cur === 'dinerbuero') { for (const [s, dx] of [['L', DNB.x0 + 120], ['R', DNB.x1 - 120]]) { const nr = Math.abs(bob.x - dx) < 160; dnOffDoor[s] += ((nr ? 0 : 0) - dnOffDoor[s]) * Math.min(1, dt * 3); } }
   if (cur === 'diner') { const near = (Math.abs(bob.x + 290) < 190 && bob.y < FLOOR + 260) || pz.guests.some(q => Math.abs(q.x + 280) < 120 && q.y < FLOOR + 400); dnDoorI += ((near ? 1 : 0) - dnDoorI) * k;
     const o = DN_OFFICE; for (const [s, dx] of [['L', o.x0 + 120], ['R', o.x1 - 120]]) { const nr = Math.abs(bob.x - dx) < 160 && bob.y < FLOOR + 200; dnOffDoor[s] += ((nr ? 0 : (Math.sin(performance.now() / 4000 + (s === 'L' ? 0 : 2)) > 0.85 ? 0.35 : 0)) - dnOffDoor[s]) * Math.min(1, dt * 3); } } }
 function drawDinerEntry() { // Doppeltür innen: Flügel schwingen auf
@@ -7267,14 +7269,153 @@ function drawDinerDoorOut(base) { const o = dnDoorO, x = DN.x;
   const hw = 55 * (1 - 0.88 * o); g.strokeStyle = LINE; g.lineWidth = 4;
   for (const sd of [-1, 1]) { const ax = sd < 0 ? x - 55 : x + 55 - hw; g.fillStyle = '#2a3a4a'; g.fillRect(ax, base - 200, hw, 200); g.strokeRect(ax, base - 200, hw, 200); if (hw > 14) { g.fillStyle = 'rgba(160,220,255,.45)'; g.fillRect(ax + 8, base - 190, hw - 16, 120); g.fillStyle = '#c8c8d0'; g.fillRect(sd < 0 ? ax + hw - 12 : ax + 6, base - 110, 6, 30); } }
   g.strokeRect(x - 55, base - 200, 110, 200); }
+// ---------- Blueprint-Modus: Möbel und Animatronics selbst platzieren ----------
+dinerS.fpos = dinerS.fpos || []; dinerS.apos = dinerS.apos || [];
+function dnFix() { const F = dinerS.fpos; while (F.length < dinerS.furn.length) F.push(null); F.length = dinerS.furn.length; }
+function dnFixA() { const A = dinerS.apos; A.length = Math.min(A.length, dinerS.anis.length); while (A.length < dinerS.anis.length) { A.push(-1); A[A.length - 1] = dnFreeSlot(A.length - 1); } }
+const DN_RUG = { w: 720, h: 290 };
+function dnArea(kind) { const o = DN_OFFICE;
+  if (kind === 'wand') return { x0: -160, x1: o.x0 - 60, y0: 40, y1: FLOOR - 140 };
+  if (kind === 'buehne') return { x0: -60, x1: 3500, y0: FLOOR + 80, y1: FLOOR + 80 };
+  if (kind === 'buero') return { x0: o.x0 + 230, x1: o.x1 - 230, y0: 80, y1: FLOOR - 4 };
+  if (kind === 'vorhang') return null;
+  return { x0: -150, x1: o.x1 - 40, y0: FLOOR + (kind === 'teppich' ? 300 : 50), y1: H + (ROOMS.diner.tall || 0) - 30 }; }
+function dnItems() { const cnt = {}, L = []; const o = DN_OFFICE, cx = (o.x0 + o.x1) / 2;
+  dinerS.furn.forEach((id, i) => { const F = DN_FURN[id]; if (!F) return; const k = cnt[F.kind] = (cnt[F.kind] || 0) + 1, n = k - 1; let x = 0, y = 0;
+    if (F.kind === 'wand') { x = DN_WALL[n % DN_WALL.length]; y = 24 + F.h; }
+    else if (F.kind === 'buehne') { x = DN_STAGES[n % 6]; y = FLOOR + 80; }
+    else if (F.kind === 'tisch') { x = DN_TSLOTS[n % 6].x; y = DN_TSLOTS[n % 6].y; }
+    else if (F.kind === 'stuhl') { x = DN_TSLOTS[n % 6].x + 170; y = DN_TSLOTS[n % 6].y + 4; }
+    else if (F.kind === 'teppich') { x = 1260; y = FLOOR + 710; }
+    else if (F.kind === 'buero') { if (F.spr === 23) { x = n % 2 ? o.x1 - 255 : o.x0 + 255; y = 40 + F.h; } else { x = cx - 190 + (n % 7) * 58 + (n % 7 > 2 ? 150 : 0); y = FLOOR - 106; } }
+    else if (F.kind === 'boden') { x = DN_FLOOR[n % DN_FLOOR.length]; y = n < 8 ? FLOOR + 40 : n < 16 ? FLOOR + 110 : 1350; }
+    const p = dinerS.fpos[i]; if (p === 'lager') { L.push({ t: 'f', i, id, F, kind: F.kind, lager: true }); return; }
+    if (p) { x = p.x; y = p.y; } L.push({ t: 'f', i, id, F, kind: F.kind, x, y }); });
+  return L; }
+let dnIt = []; function dnItemsUpd() { dnFix(); dnIt = dnItems(); dnFixA(); }
+function dnStageList() { return dnIt.filter(it => it.kind === 'buehne' && !it.lager); }
+function dnSlotPos(s) { const st = dnStageList()[Math.floor(s / 4)]; if (!st) return null; return { x: st.x - 150 + 100 * (s % 4), y: FLOOR - 28 }; }
+function dnFreeSlot(skip) { const n = dnStageList().length * 4; for (let s = 0; s < n; s++) if (!dinerS.apos.some((v, j) => j !== skip && v === s)) return s; return -1; }
+function dnPlaced(kind) { return dnIt.filter(it => it.kind === kind && !it.lager); }
+function dnTablesUpd() { dnItemsUpd(); DN_TABLES = dnPlaced('tisch').slice(0, 6).map(it => ({ x: it.x, y: it.y, id: it.id, i: it.i })); pz.guests = pz.guests.filter(q => q.tb < DN_TABLES.length); }
+// Zeichnen der platzierten Sachen
+function dnSprBox(it) { const S = FN_SPR_F[it.F.spr]; if (it.kind === 'teppich') return { x: it.x - DN_RUG.w / 2, y: it.y - DN_RUG.h, w: DN_RUG.w, h: DN_RUG.h };
+  const W2 = it.kind === 'buehne' ? 440 : it.kind === 'tisch' ? 270 : 0, h = it.kind === 'buero' && it.F.spr !== 23 ? it.F.h * 0.75 : it.F.h; const r = S && S.w ? S.w / S.h : 1;
+  const w = W2 || h * r, hh = W2 ? W2 / r : h; return { x: it.x - w / 2, y: it.y - hh, w, h: hh }; }
+function dnDrawItem(it) { const b = dnSprBox(it), S = FN_SPR_F[it.F.spr]; if (!S || !S.img.complete || !S.img.width) return;
+  if (it.kind === 'tisch') { g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(it.x, it.y + 4, 140, 22, 0, 0, 7); g.fill(); }
+  if (it.kind === 'teppich') { g.save(); g.globalAlpha = 0.95; g.drawImage(S.img, b.x, b.y, b.w, b.h); g.restore(); return; }
+  const flip = it.kind === 'buero' && it.F.spr === 23 && it.x > (DN_OFFICE.x0 + DN_OFFICE.x1) / 2;
+  if (flip) { g.save(); g.translate(it.x, 0); g.scale(-1, 1); g.drawImage(S.img, -b.w / 2, b.y, b.w, b.h); g.restore(); } else g.drawImage(S.img, b.x, b.y, b.w, b.h); }
+function dnAniPos(j) { if (bp.drag && bp.drag.t === 'a' && bp.drag.i === j) return { x: bp.drag.x, y: bp.drag.y }; const s = dinerS.apos[j]; return s >= 0 ? dnSlotPos(s) : null; }
+// Modus
+const bp = { on: false, drag: null, hover: null, scroll: 0, msg: null };
+function bpStart() { if (cur !== 'diner') return; dnItemsUpd(); bp.on = true; bp.drag = null; dm.on = false; keys.clear(); DSFX.klick(); }
+function bpStop() { bp.on = false; bp.drag = null; saveDiner(); dnTablesUpd(); }
+function bpTray() { dnItemsUpd(); const L = dnIt.filter(it => it.lager).map(it => ({ ...it }));
+  dinerS.anis.forEach((id, j) => { if (!(dinerS.apos[j] >= 0) || !dnSlotPos(dinerS.apos[j])) L.push({ t: 'a', i: j, id, A: ANIMS[id] }); }); return L; }
+function bpUi() { const w = Math.min(VW - 40, 1300), x = (XL + XR) / 2 - w / 2; return { top: { x, y: 12, w, h: 70 }, done: { x: x + w - 200, y: 20, w: 186, h: 54 }, tray: { x, y: H - 132, w: w - 210, h: 120 }, sell: { x: x + w - 196, y: H - 132, w: 196, h: 120 } }; }
+function bpIn(r, x, y) { return x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h; }
+function bpHit(wx, wy) { // oberstes Teil unter der Maus
+  for (let j = dinerS.anis.length - 1; j >= 0; j--) { const p = dnAniPos(j); if (p && Math.abs(wx - p.x) < 50 && wy < p.y && wy > p.y - 210) return { t: 'a', i: j }; }
+  const order = { boden: 3, stuhl: 3, tisch: 3, buero: 2, wand: 1, buehne: 1, teppich: 0 }, L = dnIt.filter(it => !it.lager && order[it.kind] !== undefined).sort((a, b) => order[b.kind] - order[a.kind] || b.y - a.y);
+  for (const it of L) { const b = dnSprBox(it); if (wx > b.x && wx < b.x + b.w && wy > b.y && wy < b.y + b.h) return { t: 'f', i: it.i }; } return null; }
+function bpGrab(h, wx, wy) { if (h.t === 'a') { const p = dnAniPos(h.i) || { x: wx, y: wy + 100 }; bp.drag = { t: 'a', i: h.i, x: p.x, y: p.y, dx: wx - p.x, dy: wy - p.y }; }
+  else { const it = dnIt.find(q => q.i === h.i); bp.drag = { t: 'f', i: h.i, x: it.x, y: it.y, dx: wx - it.x, dy: wy - it.y, kind: it.kind }; } DSFX.plopp(); }
+function bpDown(x, y) { const u = bpUi();
+  if (bpIn(u.done, x, y)) { bpStop(); DSFX.kauf(); return; }
+  if (bpIn(u.tray, x, y)) { const T = bpTray(), k = Math.floor((x - u.tray.x - 14) / 104) + bp.scroll; if (x < u.tray.x + 40 && bp.scroll > 0) { bp.scroll--; return; } if (x > u.tray.x + u.tray.w - 40 && T.length > bp.scroll + 10) { bp.scroll++; return; }
+    const it = T[k]; if (!it) return; const [wx, wy] = toWorld(x, y - 200);
+    if (it.t === 'a') bp.drag = { t: 'a', i: it.i, x: wx, y: wy, dx: 0, dy: -100 }; else { const a = dnArea(it.kind); if (!a) { dinerS.fpos[it.i] = null; dnTablesUpd(); return; } bp.drag = { t: 'f', i: it.i, x: wx, y: wy, dx: 0, dy: -40, kind: it.kind }; }
+    DSFX.plopp(); return; }
+  const [wx, wy] = toWorld(x, y), h = bpHit(wx, wy); if (h) bpGrab(h, wx, wy); }
+function bpMove(x, y) { const [wx, wy] = toWorld(x, y); if (!bp.drag) { bp.hover = bpHit(wx, wy); return; } const d = bp.drag; d.x = wx - d.dx; d.y = wy - d.dy; d.sx = x; d.sy = y;
+  if (d.t === 'f') { const a = dnArea(d.kind); if (a) { d.x = Math.max(a.x0, Math.min(a.x1, d.x)); d.y = Math.max(a.y0, Math.min(a.y1, d.y)); } if (d.kind === 'tisch' || d.kind === 'stuhl' || d.kind === 'boden') d.y = Math.max(d.y, FLOOR + 50); } }
+function bpUp(x, y) { const d = bp.drag; if (!d) return; bp.drag = null; const u = bpUi();
+  const name = d.t === 'a' ? ANIMS[dinerS.anis[d.i]].name : DN_FURN[dinerS.furn[d.i]].name;
+  if (bpIn(u.sell, x, y)) { const P = d.t === 'a' ? ANIMS[dinerS.anis[d.i]] : DN_FURN[dinerS.furn[d.i]], v = Math.round(P.price / 2);
+    if (d.t === 'a') { dinerS.anis.splice(d.i, 1); dinerS.apos.splice(d.i, 1); } else { const F = DN_FURN[dinerS.furn[d.i]]; dinerS.furn.splice(d.i, 1); dinerS.fpos.splice(d.i, 1); if (F.kind === 'buehne') { dnItemsUpd(); dinerS.apos = dinerS.apos.map(s => s < dnStageList().length * 4 ? s : -1); } }
+    bank.money += v; bank.log.push({ t: 'Diner verkauft: ' + name, v }); saveBank(); bp.msg = { t: 2, txt: name + ' verkauft: +' + money(v) }; DSFX.kauf(); saveDiner(); dnTablesUpd(); return; }
+  if (bpIn(u.tray, x, y)) { if (d.t === 'a') dinerS.apos[d.i] = -1; else dinerS.fpos[d.i] = 'lager'; bp.msg = { t: 1.6, txt: name + ' ins Lager' }; DSFX.klick(); saveDiner(); dnTablesUpd(); return; }
+  if (d.t === 'a') { // auf den nächsten freien Bühnenplatz einrasten
+    let best = -1, bd = 1e9; const n = dnStageList().length * 4; for (let s = 0; s < n; s++) { const p = dnSlotPos(s), dd = Math.hypot(p.x - d.x, p.y - d.y); if (dd < bd) { bd = dd; best = s; } }
+    if (best < 0 || bd > 320) { bp.msg = { t: 2, txt: n ? 'Auf eine Bühne ziehen!' : 'Du brauchst erst eine Bühne!' }; DSFX.nein(); dinerS.apos[d.i] = dinerS.apos[d.i] >= 0 ? dinerS.apos[d.i] : -1; return; }
+    const other = dinerS.apos.findIndex((s, j) => s === best && j !== d.i); if (other >= 0) dinerS.apos[other] = dinerS.apos[d.i]; dinerS.apos[d.i] = best; }
+  else { if (d.kind === 'tisch' && !dinerS.fpos[d.i] === 'lager') {} if (d.kind === 'tisch' && dinerS.fpos[d.i] === 'lager' && dnPlaced('tisch').length >= 6) { bp.msg = { t: 2, txt: 'Höchstens 6 Tische aufstellen!' }; DSFX.nein(); return; } dinerS.fpos[d.i] = { x: Math.round(d.x), y: Math.round(d.y) }; }
+  DSFX.plopp(); saveDiner(); dnTablesUpd(); }
+cv.addEventListener('pointermove', e => { if (!bp.on) return; const [x, y] = toCanvas(e); bpMove(x, y); });
+addEventListener('pointerup', e => { if (!bp.on) return; const [x, y] = toCanvas(e); bpUp(x, y); });
+cv.addEventListener('contextmenu', e => { if (!bp.on) return; e.preventDefault(); const [x, y] = toCanvas(e), [wx, wy] = toWorld(x, y), h = bpHit(wx, wy); if (!h) return;
+  if (h.t === 'a') dinerS.apos[h.i] = -1; else dinerS.fpos[h.i] = 'lager'; DSFX.klick(); saveDiner(); dnTablesUpd(); bp.msg = { t: 1.6, txt: 'Ins Lager gelegt' }; });
+addEventListener('keydown', e => { if (!bp.on) return; if (e.code === 'Escape' || e.code === 'KeyB') { bpStop(); e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+function drawBpWorld() { if (!bp.on || cur !== 'diner') return; const [y0, y1] = [camTop - 50, camTop + H + 50], t = performance.now() / 1000;
+  g.save(); g.fillStyle = 'rgba(30,80,200,.16)'; g.fillRect(XL - 50, y0, VW + 100, y1 - y0); g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 2;
+  for (let x = Math.floor(XL / 80) * 80; x < XR + 80; x += 80) { g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y1); g.stroke(); } for (let y = Math.floor(y0 / 80) * 80; y < y1; y += 80) { g.beginPath(); g.moveTo(XL - 50, y); g.lineTo(XR + 50, y); g.stroke(); }
+  const d = bp.drag;
+  if (d && d.t === 'f') { const a = dnArea(d.kind); if (a) { g.setLineDash([14, 10]); g.strokeStyle = '#7ad8ff'; g.lineWidth = 4; g.strokeRect(a.x0 - 40, a.y0 - (d.kind === 'wand' || d.kind === 'buero' ? 120 : 10), a.x1 - a.x0 + 80, a.y1 - a.y0 + (d.kind === 'wand' || d.kind === 'buero' ? 130 : 20)); g.setLineDash([]); } }
+  if (d && d.t === 'a') { const n = dnStageList().length * 4; for (let s = 0; s < n; s++) { const p = dnSlotPos(s), used = dinerS.apos.some((v, j) => v === s && j !== d.i); g.fillStyle = used ? 'rgba(255,180,60,.35)' : 'rgba(120,220,255,.35)'; g.strokeStyle = used ? '#ffb43c' : '#7ad8ff'; g.lineWidth = 3; g.beginPath(); g.ellipse(p.x, p.y, 44, 12, 0, 0, 7); g.fill(); g.stroke(); } }
+  const hv = !d && bp.hover; if (hv) { if (hv.t === 'a') { const p = dnAniPos(hv.i); if (p) { g.strokeStyle = '#7ad8ff'; g.lineWidth = 4; g.strokeRect(p.x - 60, p.y - 215, 120, 220); } } else { const it = dnIt.find(q => q.i === hv.i); if (it) { const b = dnSprBox(it); g.strokeStyle = '#7ad8ff'; g.lineWidth = 4; g.strokeRect(b.x - 6, b.y - 6, b.w + 12, b.h + 12); } } }
+  if (d) { g.globalAlpha = 0.85; if (d.t === 'f') { const it = { ...dnIt.find(q => q.i === d.i), x: d.x, y: d.y, kind: d.kind, F: DN_FURN[dinerS.furn[d.i]] }; dnDrawItem(it); const b = dnSprBox(it); g.globalAlpha = 1; g.strokeStyle = '#fff'; g.lineWidth = 4; g.setLineDash([8, 6]); g.strokeRect(b.x - 6, b.y - 6, b.w + 12, b.h + 12); g.setLineDash([]); }
+    else aniDraw(dinerS.anis[d.i], d.x, d.y, 0.82, 'scare'); g.globalAlpha = 1; }
+  g.restore(); }
+function drawBpHud(dt) { if (!bp.on) return; if (cur !== 'diner' || dn.on) { bp.on = false; return; } const u = bpUi(), T = bpTray();
+  g.save(); g.lineJoin = 'round';
+  g.fillStyle = '#5a78d8'; g.strokeStyle = '#111'; g.lineWidth = 5; g.beginPath(); g.roundRect(u.top.x, u.top.y, u.top.w, u.top.h, 6); g.fill(); g.stroke();
+  g.fillStyle = '#111'; g.font = '900 34px ' + DM_FONT; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('BLUEPRINT MODE', u.top.x + 20, u.top.y + 36);
+  g.font = '800 17px ' + DM_FONT; g.fillStyle = '#fff'; g.fillText('Ziehen = verschieben · Rechtsklick = ins Lager · Animatronics auf Bühnen ziehen · Laufen mit WASD', u.top.x + 340, u.top.y + 36, u.top.w - 570);
+  g.fillStyle = '#5cc87a'; g.strokeStyle = '#111'; g.beginPath(); g.roundRect(u.done.x, u.done.y, u.done.w, u.done.h, 6); g.fill(); g.stroke(); g.fillStyle = '#111'; g.font = '900 30px ' + DM_FONT; g.textAlign = 'center'; g.fillText('Fertig', u.done.x + u.done.w / 2, u.done.y + 29);
+  // Lager
+  const over = bp.drag && bp.drag.sy !== undefined;
+  g.fillStyle = over && bpIn(u.tray, bp.drag.sx, bp.drag.sy) ? '#7a98f8' : '#5a78d8'; g.strokeStyle = '#111'; g.beginPath(); g.roundRect(u.tray.x, u.tray.y, u.tray.w, u.tray.h, 6); g.fill(); g.stroke();
+  g.fillStyle = '#111'; g.font = '900 20px ' + DM_FONT; g.textAlign = 'left'; g.fillText('Lager (' + T.length + ')', u.tray.x + 16, u.tray.y + 18);
+  if (!T.length) { g.fillStyle = 'rgba(255,255,255,.8)'; g.font = '800 18px ' + DM_FONT; g.fillText('leer – hierher ziehen, um etwas wegzuräumen', u.tray.x + 16, u.tray.y + 66); }
+  T.slice(bp.scroll, bp.scroll + 10).forEach((it, k) => { const bx = u.tray.x + 14 + k * 104, by = u.tray.y + 32; if (bx + 96 > u.tray.x + u.tray.w - 40) return; g.fillStyle = '#eef0f6'; g.strokeStyle = '#111'; g.lineWidth = 3; g.beginPath(); g.roundRect(bx, by, 96, 80, 6); g.fill(); g.stroke();
+    const S = it.t === 'a' ? FN_SPR_A[it.A.spr] : FN_SPR_F[it.F.spr]; if (S && S.img.complete && S.img.width) { const k2 = Math.min(84 / S.w, 70 / S.h); g.drawImage(S.img, bx + 48 - S.w * k2 / 2, by + 76 - S.h * k2, S.w * k2, S.h * k2); } });
+  if (bp.scroll > 0) { g.fillStyle = '#111'; g.font = '900 30px system-ui'; g.fillText('‹', u.tray.x + 10, u.tray.y + 72); } if (T.length > bp.scroll + 10) { g.fillStyle = '#111'; g.font = '900 30px system-ui'; g.textAlign = 'right'; g.fillText('›', u.tray.x + u.tray.w - 10, u.tray.y + 72); }
+  // Verkaufen
+  const sOver = over && bpIn(u.sell, bp.drag.sx, bp.drag.sy); g.fillStyle = sOver ? '#ff7a6a' : '#e86a5a'; g.strokeStyle = '#111'; g.lineWidth = 5; g.beginPath(); g.roundRect(u.sell.x, u.sell.y, u.sell.w, u.sell.h, 6); g.fill(); g.stroke();
+  g.fillStyle = '#111'; g.textAlign = 'center'; g.font = '900 26px ' + DM_FONT; g.fillText('Verkaufen', u.sell.x + u.sell.w / 2, u.sell.y + 44); g.font = '800 16px ' + DM_FONT;
+  if (bp.drag) { const P = bp.drag.t === 'a' ? ANIMS[dinerS.anis[bp.drag.i]] : DN_FURN[dinerS.furn[bp.drag.i]]; g.fillText('+' + money(Math.round(P.price / 2)), u.sell.x + u.sell.w / 2, u.sell.y + 80); } else g.fillText('hierher ziehen (50 %)', u.sell.x + u.sell.w / 2, u.sell.y + 80);
+  if (bp.msg) { bp.msg.t -= dt; if (bp.msg.t <= 0) bp.msg = null; else { g.globalAlpha = Math.min(1, bp.msg.t * 3); g.font = '900 24px ' + DM_FONT; const w = g.measureText(bp.msg.txt).width + 40; g.fillStyle = '#ffd23a'; g.strokeStyle = '#111'; g.lineWidth = 4; g.beginPath(); g.roundRect((XL + XR) / 2 - w / 2, 100, w, 50, 8); g.fill(); g.stroke(); g.fillStyle = '#111'; g.fillText(bp.msg.txt, (XL + XR) / 2, 126); g.globalAlpha = 1; } }
+  g.restore(); }
+// ---------- Büro als eigener Raum; im Diner sieht man nur die Wand mit zwei Türen ----------
+const DNB = { x0: -100, x1: 1300 }; // Büro-Raum
+function dnOffDoors() { const o = DN_OFFICE; return [o.x0 + 120, o.x1 - 120]; }
+function drawOfficeOutside(o) { const t = performance.now() / 1000, cx = (o.x0 + o.x1) / 2;
+  g.save(); g.lineWidth = 4; g.strokeStyle = LINE;
+  // massive Wand (Ziegel) vom Boden bis zur Decke
+  g.fillStyle = '#4a3c46'; g.fillRect(o.x0, 0, o.x1 - o.x0, FLOOR);
+  for (let r = 0; r * 34 < FLOOR; r++) for (let c = -1; c * 80 < o.x1 - o.x0 + 80; c++) { const x = o.x0 + c * 80 + (r % 2) * 40, y = r * 34; g.fillStyle = ['#54444f', '#4c3e48', '#5a4954'][(r * 5 + c * 3 + 99) % 3]; g.fillRect(Math.max(o.x0, x + 2), y + 2, Math.min(76, o.x1 - x - 2), 30); }
+  g.fillStyle = '#2c2430'; g.fillRect(o.x0, FLOOR - 70, o.x1 - o.x0, 70); g.fillStyle = '#e8c23a'; for (let x = o.x0; x < o.x1; x += 50) { g.beginPath(); g.moveTo(x, FLOOR - 70); g.lineTo(x + 25, FLOOR - 70); g.lineTo(x + 5, FLOOR - 56); g.lineTo(x - 20, FLOOR - 56); g.closePath(); g.fill(); }
+  g.strokeRect(o.x0, 0, o.x1 - o.x0, FLOOR);
+  // Schild
+  g.fillStyle = '#e8d28a'; g.beginPath(); g.roundRect(cx - 130, 70, 260, 70, 10); g.fill(); g.stroke(); g.fillStyle = '#3a2814'; g.font = '900 28px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('BÜRO', cx, 96); g.font = '800 15px system-ui'; g.fillStyle = '#a02020'; g.fillText('NUR PERSONAL', cx, 124);
+  g.fillStyle = '#c03030'; g.beginPath(); g.arc(cx, 190, 10, 0, 7); g.fill(); g.stroke(); if (Math.sin(t * 3) > 0) { g.fillStyle = 'rgba(255,60,60,.35)'; g.beginPath(); g.arc(cx, 190, 22, 0, 7); g.fill(); }
+  // Durchgänge (dunkler Flur, man sieht nicht ins Büro)
+  for (const dx of dnOffDoors()) { g.fillStyle = '#060508'; g.fillRect(dx - 92, FLOOR - 270, 184, 270);
+    const gl = g.createLinearGradient(0, FLOOR - 270, 0, FLOOR); gl.addColorStop(0, 'rgba(40,30,60,0)'); gl.addColorStop(1, 'rgba(70,60,110,.35)'); g.fillStyle = gl; g.fillRect(dx - 92, FLOOR - 270, 184, 270);
+    const s = dx < cx ? 'L' : 'R', dp = dnOffDoor[s]; if (dp > 0.02) { const hh = 262 * dp; g.fillStyle = '#5a5f6a'; g.fillRect(dx - 92, FLOOR - 270, 184, hh); g.strokeStyle = 'rgba(0,0,0,.4)'; g.lineWidth = 3; for (let y = FLOOR - 270 + 16; y < FLOOR - 270 + hh; y += 16) { g.beginPath(); g.moveTo(dx - 92, y); g.lineTo(dx + 92, y); g.stroke(); } g.lineWidth = 4; g.strokeStyle = LINE; }
+    fnSpr(FN_SPR_F, 4, dx, FLOOR + 4, 300); }
+  g.restore(); }
+function drawDinerBueroRoom(R) { const o = DNB; g.fillStyle = '#140f18'; g.fillRect(XL, 0, VW, H);
+  drawOfficeRoom(o);
+  for (let y = FLOOR, r = 0; y < H + 60; y += 60, r++) for (let x = Math.floor(XL / 80) * 80; x < XR; x += 80) { g.fillStyle = ((x / 80) + r) % 2 ? '#2a2430' : '#4a4252'; g.fillRect(x, y, 80, 60); }
+  g.fillStyle = LINE; g.fillRect(XL, FLOOR - 3, VW, 6);
+  g.save(); g.fillStyle = 'rgba(255,255,255,.55)'; g.font = '700 16px system-ui'; g.textAlign = 'center'; for (const dx of [o.x0 + 120, o.x1 - 120]) g.fillText('↑ zurück ins Diner', dx, FLOOR + 40); g.restore(); }
+// Durch die Türen laufen
+let dnOffLock = 0;
+function dnOfficeWalk() { if (fade.dir || performance.now() < dnOffLock) return; const up = keys.has('u') || (joy.on && joy.dy < -30);
+  if (cur === 'diner') { for (const dx of dnOffDoors()) if (Math.abs(bob.x - dx) < 70 && bob.y < FLOOR + 70 && up) { dnOffLock = performance.now() + 1200; DSFX.tuer(); go('dinerbuero', [dx === dnOffDoors()[0] ? DNB.x0 + 120 : DNB.x1 - 120, FLOOR + 140]); return; } }
+  else if (cur === 'dinerbuero') { for (const [dx, back] of [[DNB.x0 + 120, 0], [DNB.x1 - 120, 1]]) if (Math.abs(bob.x - dx) < 70 && bob.y < FLOOR + 70 && up) { dnOffLock = performance.now() + 1200; DSFX.tuer(); go('diner', [dnOffDoors()[back], FLOOR + 140]); return; } } }
+dnTablesUpd();
 // Seitenknopf + Menü im Diner
 function dinerBtn() { return { x: XR - 70, y: H / 2 - 40, r: 44 }; }
 function drawDinerBtn() {
-  if (cur !== 'diner' || dn.on || dm.on || kz.on || menu.open || phone.open || fade.dir) return; const b = dinerBtn(), t = performance.now() / 1000;
+  if (cur !== 'diner' || dn.on || dm.on || kz.on || bp.on || menu.open || phone.open || fade.dir) return; const b = dinerBtn(), t = performance.now() / 1000;
   g.save(); g.lineWidth = 4; g.strokeStyle = LINE; softShadow(12, 4); g.fillStyle = '#e03a48'; g.beginPath(); g.arc(b.x, b.y, b.r, 0, 7); g.fill(); noShadow(); g.stroke();
   drawPizza(b.x, b.y - 4, 0.48, { top: 'salami', st: 'gut' }); g.fillStyle = '#fff'; g.font = '800 14px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Diner', b.x, b.y + b.r + 14); g.restore();
 }
-function dinerBtnClick(x, y) { if (cur !== 'diner' || dn.on || dm.on || kz.on || menu.open || phone.open || fade.dir) return false; const b = dinerBtn(); if (Math.hypot(x - b.x, y - b.y) > b.r + 6) return false; dinerMenu(); return true; }
+function dinerBtnClick(x, y) { if (cur !== 'diner' || dn.on || dm.on || kz.on || bp.on || menu.open || phone.open || fade.dir) return false; const b = dinerBtn(); if (Math.hypot(x - b.x, y - b.y) > b.r + 6) return false; dinerMenu(); return true; }
 // ---------- Geheimnis: Schwingtüren in der Wüste → Wilder Westen mit Pferderennen ----------
 const WW = { x: -26300, y: 3300 }, WW_HOST = { x: 1480, y: 650 };
 let wwBest = null, wwWins = 0; try { const d = JSON.parse(localStorage.getItem('bob-westen') || 'null'); if (d) { wwBest = d.best ?? null; wwWins = d.wins || 0; } } catch (e) {}
@@ -10270,6 +10411,7 @@ function drawSeasonAir(dt) {
 // Große Updates
 OUTFITS.bobi.abil = ['welle'];
 const BIG_UPDATES = [
+  ['2.3', 'Blueprint Mode', 'Im Diner kannst du jetzt alles selbst platzieren: Blueprint Mode im Diner-Menü, Sachen ziehen, ins Lager legen oder verkaufen. Das Büro ist jetzt ein eigener Raum hinter den zwei Türen.'],
   ['2.2.1', 'Büro-Wand', 'Das Büro hat jetzt richtige, geschlossene Wände – man kann nicht mehr durchschauen.'],
   ['2.2', 'Neue Menüs & Diner 2.0', 'Jedes Menü hat jetzt seinen eigenen Look. Diner: neues Verwaltungsmenü mit Werten (mehr Atmosphäre = mehr Geld), Pizza selbst belegen, Ofen-Ansicht, neues Büro, Türen gehen automatisch auf und das Diner ist viel größer.'],
   ['2.1.1', 'Diner umgezogen', 'Das Animatronic Diner steht jetzt in der richtigen Wüste – links hinter der Wüstenstraße.'],
@@ -11071,7 +11213,7 @@ function drawItemIcon(id, x, y, s) {
 const HB = { n: 6, s: 74, gap: 10 };
 function hbRect(i) { const w = HB.n * HB.s + (HB.n - 1) * HB.gap; return { x: W / 2 - w / 2 + i * (HB.s + HB.gap), y: H - HB.s - 16, w: HB.s, h: HB.s }; }
 function hbAt(x, y) { for (let i = 0; i < HB.n; i++) { const r = hbRect(i); if (x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h) return i; } return -1; }
-function hotbarVisible() { return !web.open && !kal.open && !apo.on && !build.on && !wr.open && !shopCat.open && !wk.on && !race.on && !dn.on && !dm.on && !kz.on && !sleepFx && !phone.open && !menu.open && !pp.open; }
+function hotbarVisible() { return !web.open && !kal.open && !apo.on && !build.on && !wr.open && !shopCat.open && !wk.on && !race.on && !dn.on && !dm.on && !kz.on && !bp.on && !sleepFx && !phone.open && !menu.open && !pp.open; }
 function drawSlot(r, id, hl, num) {
   g.fillStyle = hl ? 'rgba(255,255,255,.95)' : 'rgba(20,24,34,.6)'; softShadow(10, 3);
   g.beginPath(); g.roundRect(r.x, r.y, r.w, r.h, 16); g.fill(); noShadow();
@@ -11118,7 +11260,7 @@ const BG = { w: 780, h: 520, cols: 6, s: 100, gap: 14 };
 function bagBox() { return { x: W / 2 - BG.w / 2, y: 40, w: BG.w, h: BG.h }; }
 function bagCell(i) { const b = bagBox(), gw = BG.cols * BG.s + (BG.cols - 1) * BG.gap; return { x: b.x + (BG.w - gw) / 2 + (i % BG.cols) * (BG.s + BG.gap), y: b.y + 130 + Math.floor(i / BG.cols) * (BG.s + BG.gap), w: BG.s, h: BG.s }; }
 function bagCellAt(x, y) { const items = bagItems(); for (let i = 0; i < items.length; i++) { const c = bagCell(i); if (x > c.x && x < c.x + c.w && y > c.y && y < c.y + c.h) return i; } return -1; }
-function canBag() { return !web.open && !kal.open && !build.on && !wr.open && !menu.open && !bus && !fade.dir && !shopCat.open && !wk.on && !race.on && !dn.on && !dm.on && !kz.on && !sleepFx && !pp.open && !phone.open; }
+function canBag() { return !web.open && !kal.open && !build.on && !wr.open && !menu.open && !bus && !fade.dir && !shopCat.open && !wk.on && !race.on && !dn.on && !dm.on && !kz.on && !bp.on && !sleepFx && !pp.open && !phone.open; }
 function toggleBag(on) { bag.open = on ?? !bag.open; bag.drag = null; bag.t0 = performance.now(); keys.clear(); joy.on = false; }
 function bagDown(x, y) {
   const b = bagBox();
@@ -12391,7 +12533,7 @@ function frameBody(t) {
   if (cur === 'orange' && lief.mitbewohner) list.push({ y: MB.y, f: drawMitbewohner });
   if (cur === 'keller') for (const m of ZMS) if (lief[m.k]) list.push({ y: m.y, f: () => drawZM(m) });
   if (cur === 'westen') list.push({ y: WW_HOST.y, f: drawWWHost });
-  if (cur === 'diner') { drawDinerFloorItems(list); for (const T of DN_TABLES) list.push({ y: T.y, f: () => drawDinerTable(T) }); for (const q of pz.guests) list.push({ y: q.y - 1, f: () => drawGuest(q) }); list.push({ y: PZ_PREP.y, f: drawPrep }, { y: PZ_OVEN.y, f: drawOven }, { y: bob.y + 0.5, f: drawCarry }, { y: 99999, f: drawPzSay }); }
+  if (cur === 'diner') { drawDinerFloorItems(list); for (const T of DN_TABLES) if (!(bp.drag && bp.drag.t === 'f' && bp.drag.i === T.i)) list.push({ y: T.y, f: () => drawDinerTable(T) }); for (const q of pz.guests) list.push({ y: q.y - 1, f: () => drawGuest(q) }); list.push({ y: PZ_PREP.y, f: drawPrep }, { y: PZ_OVEN.y, f: drawOven }, { y: bob.y + 0.5, f: drawCarry }, { y: 99999, f: drawPzSay }); }
   if (cur === 'plantage') { for (const m of PTS) if (ptTables().includes(m.i)) list.push({ y: PT_Y, f: () => drawPT(m) }); for (let j = 0; j < ptArbN(); j++) list.push({ y: ptWorkerPos(j).y, f: () => drawPTWorker(j) }); }
   if (cur === 'bbbuero') { list.push({ y: 520, f: drawBBStuhl }); list.push({ y: BB.y, f: drawBBFigur }); list.push({ y: 655, f: drawBBTisch }); list.push({ y: 610, f: drawBBVitrine }); list.push({ y: 612, f: drawBBKisten }); }
   if (cur === 'garten' && lief.gartenxl) list.push({ y: MI.y, f: drawMineEingang });
@@ -12414,12 +12556,12 @@ function frameBody(t) {
   apoListItems(list); mmoListItems(list); if (bearOn() && !bob.hidden && !build.on) list.push({ y: bob.y + 0.05, f: drawBearWorld }); if (CH.fx.length) list.push({ y: 99996, f: drawCharFx }); if (swordOn() && !bob.hidden && !build.on) swordItems(list);
   if (cur === GEAR.room && lief.bobgear && !mmo.on) list.push({ y: FLOOR + 90, f: drawGearStand });
   if (cur === ATM.room && lief.einzahlautomat) list.push({ y: FLOOR + 86, f: drawAtm });
-  if (!race.on && !dn.on) { list.sort((a, b) => a.y - b.y).forEach(it => it.f());
+  if (!race.on && !dn.on) { list.sort((a, b) => a.y - b.y).forEach(it => it.f()); drawBpWorld();
   drawSeasonAir(dt);
   if (bus && ROOMS[cur].stop) drawBus(bus.x);
   drawLeash(); drawPill(); }
   XL = SXL; XR = SXR; VW = SVW; g.setTransform(1, 0, 0, 1, -XL, 0);
-  drawNight(); drawWildHud(); drawJoy(); drawMenu(); drawClock(); drawAbilHud(); drawKrAlarm(); drawBuildUI(); drawWardrobe(); drawCatalog(dt); drawWeb(dt); drawKal(); drawDinerBtn(); drawWork(dt); drawRace(dt); drawDinerNight(dt); drawDinerMenu(dt); drawKitchen(dt); drawHotbar(); drawBag(); drawPhone(dt); drawKeybinds(dt); drawStudio(dt); drawPetPanel(); drawJailHud(); drawApoHud(); drawMmoHud(); drawSleep(dt); drawStanze(dt); drawTresorGame(dt); drawChase(dt); drawOverlay(dt); drawDeviceAsk();
+  drawNight(); drawWildHud(); drawJoy(); drawMenu(); drawClock(); drawAbilHud(); drawKrAlarm(); drawBuildUI(); drawWardrobe(); drawCatalog(dt); drawWeb(dt); drawKal(); drawDinerBtn(); drawWork(dt); drawRace(dt); drawDinerNight(dt); drawDinerMenu(dt); drawKitchen(dt); drawBpHud(dt); drawHotbar(); drawBag(); drawPhone(dt); drawKeybinds(dt); drawStudio(dt); drawPetPanel(); drawJailHud(); drawApoHud(); drawMmoHud(); drawSleep(dt); drawStanze(dt); drawTresorGame(dt); drawChase(dt); drawOverlay(dt); drawDeviceAsk();
   requestAnimationFrame(frame);
 }
 if (jailed()) { cur = 'zellen'; bob.x = 600; bob.y = 600; }
