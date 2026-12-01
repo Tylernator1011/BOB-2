@@ -11024,6 +11024,7 @@ function drawSeasonAir(dt) {
 // Große Updates
 OUTFITS.bobi.abil = ['welle'];
 const BIG_UPDATES = [
+  ['2.8.3', 'FPS-Einstellungen', 'Im Handy unter Einstellungen: FPS-Limit (30 bis 144 oder aus) und eine FPS-Anzeige zum An- und Ausschalten.'],
   ['2.8.2', 'Mehr FPS', 'Räume mit festem Hintergrund werden nur noch einmal gemalt und dann wiederverwendet. Die PC-App nutzt jetzt immer die Grafikkarte. Aussehen bleibt gleich.'],
   ['2.8.1', 'Wildnis flüssiger', 'Die Wildnis zeichnet jetzt nur noch, was um dich herum sichtbar ist, und Bäume/Steine werden viel sparsamer gemalt – ungefähr doppelt so flüssig.'],
   ['2.8', 'Bigfoot', 'Im Wald der Wildnis taucht manchmal eine Wildkamera auf – schau dir die Fotos an. Und nachts … sieht man im Wald ganz selten etwas zwischen den Bäumen.'],
@@ -12029,6 +12030,12 @@ function drawSettingsApp(s) {
   { const b = { x: s.x + 20, y: iy - 16, w: s.w - 40, h: 56 }; g.fillStyle = '#5a3ab0'; g.beginPath(); g.roundRect(b.x, b.y, b.w, b.h, 14); g.fill();
     g.fillStyle = '#fff'; g.font = '800 18px system-ui'; g.textAlign = 'left'; g.fillText('🖥  Grafik: ' + { auto: 'Auto (' + Math.round(GFX.rs * 100) + ' %)', hoch: 'Hoch', mittel: 'Mittel', niedrig: 'Niedrig' }[GFX.mode], b.x + 20, b.y + 29);
     g.textAlign = 'right'; g.fillText('ändern', b.x + b.w - 20, b.y + 29); btns.push({ b, act: () => gfxCycle() }); iy += 72; }
+  { const b = { x: s.x + 20, y: iy - 16, w: s.w - 40, h: 56 }; g.fillStyle = '#1f6fa8'; g.beginPath(); g.roundRect(b.x, b.y, b.w, b.h, 14); g.fill();
+    g.fillStyle = '#fff'; g.font = '800 18px system-ui'; g.textAlign = 'left'; g.fillText('⏱  FPS-Limit: ' + fpsName(), b.x + 20, b.y + 29, b.w - 110);
+    g.textAlign = 'right'; g.fillText('ändern', b.x + b.w - 20, b.y + 29); btns.push({ b, act: () => { FPS.lim = FPS_OPT[(FPS_OPT.indexOf(FPS.lim) + 1) % FPS_OPT.length]; FPS.last = 0; saveFps(); } }); iy += 72; }
+  { const b = { x: s.x + 20, y: iy - 16, w: s.w - 40, h: 56 }; g.fillStyle = FPS.show ? '#13a04a' : '#4a4f5a'; g.beginPath(); g.roundRect(b.x, b.y, b.w, b.h, 14); g.fill();
+    g.fillStyle = '#fff'; g.font = '800 18px system-ui'; g.textAlign = 'left'; g.fillText('📈  FPS anzeigen', b.x + 20, b.y + 29);
+    g.textAlign = 'right'; g.fillText(FPS.show ? 'AN' : 'AUS', b.x + b.w - 20, b.y + 29); btns.push({ b, act: () => { FPS.show = !FPS.show; saveFps(); } }); iy += 72; }
   g.fillStyle = '#6b7280'; g.font = '500 15px system-ui'; g.textAlign = 'left';
   const K = id => keyName(kbCode(id));
   const info = isTouch() ? ['Touch: Ziehen zum Laufen,', 'Taschen-Knopf für das Inventar.', 'Fähigkeiten oben links antippen.'] : ['Tastatur: ' + K('u') + K('l') + K('d') + K('r') + ' laufen, ' + K('e') + ' reden,', K('bag') + ' Inventar, ' + K('phone') + ' Handy, ' + K('ab1') + ' Fähigkeit.'];
@@ -13075,7 +13082,16 @@ function fit() {
 addEventListener('resize', fit); fit();
 let last = performance.now(), doorLock = false;
 let lastErr = null, errCount = 0;
+// FPS-Limit und FPS-Anzeige
+const FPS = { lim: 0, show: false, last: 0, n: 0, t0: 0, val: 0 }; try { Object.assign(FPS, JSON.parse(localStorage.getItem('bob-fps') || '{}')); } catch (e) {}
+const FPS_OPT = [0, 30, 60, 90, 120, 144];
+function saveFps() { try { localStorage.setItem('bob-fps', JSON.stringify({ lim: FPS.lim, show: FPS.show })); } catch (e) {} }
+function fpsName() { return FPS.lim ? FPS.lim + ' FPS' : 'Aus (so viel wie geht)'; }
+function drawFps() { if (!FPS.show) return; const txt = FPS.val + ' FPS'; g.save(); g.font = '800 18px system-ui'; const w = g.measureText(txt).width + 22; g.fillStyle = 'rgba(0,0,0,.55)'; g.beginPath(); g.roundRect(XL + 12, H - 52, w, 34, 10); g.fill();
+  g.fillStyle = FPS.val >= 55 ? '#7aff9a' : FPS.val >= 30 ? '#ffd23a' : '#ff6a5a'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(txt, XL + 23, H - 34); g.restore(); }
 function frame(t) {
+  if (FPS.lim) { const iv = 1000 / FPS.lim; if (t - FPS.last < iv - 1.5) { requestAnimationFrame(frame); return; } FPS.last = t - Math.min(iv, (t - FPS.last) % iv); }
+  FPS.n++; if (t - FPS.t0 >= 500) { FPS.val = Math.round(FPS.n * 1000 / (t - FPS.t0)); FPS.n = 0; FPS.t0 = t; }
   try { frameBody(t); }
   catch (e) { errCount++; lastErr = { msg: String(e && e.message || e), at: String(e && e.stack || '').split('\n')[1] || '', t: performance.now() }; console.error(e);
     try { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.fillStyle = 'rgba(160,20,20,.85)'; g.fillRect(10, H - 70, 760, 60); g.fillStyle = '#fff'; g.font = '700 15px system-ui'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('Fehler (bitte Screenshot an Claude): ' + lastErr.msg.slice(0, 80), 20, H - 52); g.fillText(lastErr.at.trim().slice(0, 90), 20, H - 28); } catch (e2) {}
@@ -13204,7 +13220,7 @@ function frameBody(t) {
   if (bus && ROOMS[cur].stop) drawBus(bus.x);
   drawLeash(); drawPill(); }
   XL = SXL; XR = SXR; VW = SVW; g.setTransform(RS, 0, 0, RS, -XL * RS, 0);
-  drawNight(); drawWildHud(); drawJoy(); drawMenu(); drawClock(); drawAbilHud(); drawKrAlarm(); drawBuildUI(); drawWardrobe(); drawCatalog(dt); drawWeb(dt); drawKal(); drawDinerBtn(); drawWork(dt); drawRace(dt); drawDinerNight(dt); drawDinerMenu(dt); drawKitchen(dt); drawBpHud(dt); drawScpHud(); drawScpInfo(); drawBfPhotos(); drawHotbar(); drawBag(); drawPhone(dt); drawKeybinds(dt); drawStudio(dt); drawPetPanel(); drawJailHud(); drawApoHud(); drawMmoHud(); drawSleep(dt); drawStanze(dt); drawTresorGame(dt); drawChase(dt); drawOverlay(dt); drawDeviceAsk();
+  drawNight(); drawWildHud(); drawJoy(); drawMenu(); drawClock(); drawAbilHud(); drawKrAlarm(); drawBuildUI(); drawWardrobe(); drawCatalog(dt); drawWeb(dt); drawKal(); drawDinerBtn(); drawWork(dt); drawRace(dt); drawDinerNight(dt); drawDinerMenu(dt); drawKitchen(dt); drawBpHud(dt); drawScpHud(); drawScpInfo(); drawBfPhotos(); drawFps(); drawHotbar(); drawBag(); drawPhone(dt); drawKeybinds(dt); drawStudio(dt); drawPetPanel(); drawJailHud(); drawApoHud(); drawMmoHud(); drawSleep(dt); drawStanze(dt); drawTresorGame(dt); drawChase(dt); drawOverlay(dt); drawDeviceAsk();
   requestAnimationFrame(frame);
 }
 if (jailed()) { cur = 'zellen'; bob.x = 600; bob.y = 600; }
