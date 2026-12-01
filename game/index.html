@@ -2731,10 +2731,15 @@ function drawDaemon(t, k) {
   // Schweif schwingt
   { const px = (880 - DM_FX) * U, py = (610 - DM_FY) * U, a = Math.sin(tm * (mv ? 4.5 : 2)) * (mv ? 0.09 : 0.05); g.save(); g.translate(px, py + bob2); g.rotate(a); g.translate(-px, -py);
     // Verlängerung des Schweifs nach unten (verschwindet hinter Haaren/Mantel, damit beim Schwingen kein Ende zu sehen ist)
-    { const X = v => (v - DM_FX) * U, Yv = v => (v - DM_FY) * U; g.lineCap = 'butt'; g.beginPath(); g.moveTo(X(893), Yv(575)); g.lineTo(X(838), Yv(760)); g.strokeStyle = '#111'; g.lineWidth = 34 * U; g.stroke(); g.strokeStyle = '#e8e6ea'; g.lineWidth = 24 * U; g.stroke(); g.setLineDash([9 * U, 9 * U]); g.strokeStyle = '#9a98a2'; g.lineWidth = 24 * U; g.stroke(); g.setLineDash([]); }
+    { const X = v => (v - DM_FX) * U, Yv = v => (v - DM_FY) * U; g.lineCap = 'butt'; g.beginPath(); g.moveTo(X(926), Yv(480)); g.lineTo(X(816), Yv(780)); g.strokeStyle = '#111'; g.lineWidth = 36 * U; g.stroke(); g.strokeStyle = '#e8e6ea'; g.lineWidth = 24 * U; g.stroke(); g.setLineDash([9 * U, 9 * U]); g.strokeStyle = '#9a98a2'; g.lineWidth = 24 * U; g.stroke(); g.setLineDash([]); }
     if (S) for (let i = N; i >= 1; i--) dmPut(L.tail, S.tail, ddx * i / N * 0.5, ddy * i / N * 0.5); dmPut(L.tail, L.tail.img); g.restore(); }
   // Beine (beim Laufen abwechselnd anheben)
-  for (const [key, sd] of [['legL', -1], ['legR', 1]]) { const Lg = L[key], lift = mv ? Math.max(0, sd * step) * 16 : 0; if (S) for (let i = N; i >= 1; i--) dmPut(Lg, S[key], ddx * i / N, ddy * i / N - lift); dmPut(Lg, Lg.img, 0, -lift); }
+  // dunkler Schatten unter dem Rock, damit zwischen Rock und Beinen nie der Hintergrund durchscheint
+  g.save(); g.translate(0, bob2); g.rotate(sway); g.fillStyle = '#141014'; g.fillRect((340 - DM_FX) * U, (1165 - DM_FY) * U, 465 * U, 70 * U); g.restore();
+  // Beine hängen am Körper (wippen mit) und werden beim Schritt von oben her kürzer – so entsteht keine Lücke unter dem Rock
+  for (const [key, sd] of [['legL', -1], ['legR', 1]]) { const Lg = L[key], sq = mv ? 1 - Math.max(0, sd * step) * 0.16 : 1, topY = (Lg.y - DM_FY) * U;
+    g.save(); g.translate(0, bob2 + topY); g.scale(1, sq); g.translate(0, -topY);
+    if (S) for (let i = N; i >= 1; i--) dmPut(Lg, S[key], ddx * i / N, ddy * i / N); dmPut(Lg, Lg.img); g.restore(); }
   // Körper mit Mantel, Haaren, Hörnern, Gesicht
   g.save(); g.translate(0, bob2); g.rotate(sway); g.scale(1, breath);
   if (S) for (let i = N; i >= 1; i--) dmPut(L.body, S.body, ddx * i / N, ddy * i / N);
