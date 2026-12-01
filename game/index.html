@@ -7303,7 +7303,7 @@ function dnItems() { const cnt = {}, L = []; const o = DN_OFFICE, cx = (o.x0 + o
     else if (F.kind === 'buero') { if (F.spr === 23) { x = n % 2 ? o.x1 - 255 : o.x0 + 255; y = 40 + F.h; } else { x = cx - 190 + (n % 7) * 58 + (n % 7 > 2 ? 150 : 0); y = FLOOR - 106; } }
     else if (F.kind === 'boden') { x = DN_FLOOR[n % DN_FLOOR.length]; y = n < 8 ? FLOOR + 40 : n < 16 ? FLOOR + 110 : 1350; }
     const p = dinerS.fpos[i]; if (p === 'lager') { L.push({ t: 'f', i, id, F, kind: F.kind, lager: true }); return; }
-    if (p) { x = p.x; y = p.y; } L.push({ t: 'f', i, id, F, kind: F.kind, x, y, fl: p && p.f === -1 }); });
+    if (p) { x = p.x; y = p.y; } L.push({ t: 'f', i, id, F, kind: F.kind, x, y, fl: p && p.f === -1, r: p && p.r || 0 }); });
   return L; }
 let dnIt = []; function dnItemsUpd() { dnFix(); dnIt = dnItems(); dnFixA(); }
 function dnStageList() { return dnIt.filter(it => it.kind === 'buehne' && !it.lager); }
@@ -7315,9 +7315,24 @@ function dnTablesUpd() { dnItemsUpd(); DN_TABLES = dnPlaced('tisch').map(it => (
 function dnSprBox(it) { const S = FN_SPR_F[it.F.spr]; if (it.kind === 'teppich') return { x: it.x - DN_RUG.w / 2, y: it.y - DN_RUG.h, w: DN_RUG.w, h: DN_RUG.h };
   const W2 = it.kind === 'buehne' ? 440 : it.kind === 'tisch' ? 270 : 0, h = it.kind === 'buero' && it.F.spr !== 23 ? it.F.h * 0.75 : it.F.h; const r = S && S.w ? S.w / S.h : 1;
   const w = W2 || h * r, hh = W2 ? W2 / r : h; return { x: it.x - w / 2, y: it.y - hh, w, h: hh }; }
+const CHV = {};
+function chairViews() { if (CHV.back) return CHV; const S = FN_SPR_F[11]; if (!S.img.complete || !S.img.width) return null; const w = S.img.width, h = S.img.height;
+  const b = document.createElement('canvas'); b.width = w; b.height = h; const c = b.getContext('2d'); c.drawImage(S.img, 0, 0); const d = c.getImageData(0, 0, w, h), px = d.data;
+  for (let k = 0; k < px.length; k += 4) { const r = px[k], gg = px[k + 1], bb = px[k + 2]; if (px[k + 3] < 10) continue;
+    if (r > 150 && gg > 110 && bb < 120) { px[k] = 46; px[k + 1] = 46; px[k + 2] = 50; } // Stern weg (Rückseite)
+    else if (r > 140 && gg < 90) { px[k] = 96; px[k + 1] = 22; px[k + 2] = 26; } } // Sitz von hinten dunkler
+  c.putImageData(d, 0, 0); CHV.back = b;
+  const sw = Math.round(w * 0.78), sd = document.createElement('canvas'); sd.width = sw; sd.height = h; const q = sd.getContext('2d'), lw = Math.max(3, w * 0.035);
+  q.lineJoin = 'round'; q.lineWidth = lw; q.strokeStyle = '#111'; const L = (x, y, ww, hh, col) => { q.fillStyle = col; q.beginPath(); q.roundRect(x, y, ww, hh, lw); q.fill(); q.stroke(); };
+  L(lw, h * 0.6, w * 0.15, h * 0.4 - lw, '#2e2e32'); L(sw - w * 0.17 - lw, h * 0.6, w * 0.15, h * 0.4 - lw, '#2e2e32');
+  L(lw, h * 0.53, sw - lw * 2, h * 0.11, '#d02a2a'); q.fillStyle = 'rgba(0,0,0,.25)'; q.fillRect(lw * 1.5, h * 0.6, sw - lw * 3, h * 0.03);
+  L(lw, lw, w * 0.2, h * 0.6, '#2e2e32'); CHV.side = sd; return CHV; }
+function dnDrawChairRot(it, b) { const V = chairViews(); if (!V) return false; const r = it.r || 0, img = r === 2 ? V.back : V.side, w = b.h * img.width / img.height;
+  g.save(); g.translate(it.x, 0); if (r === 3) g.scale(-1, 1); g.drawImage(img, -w / 2, b.y, w, b.h); g.restore(); return true; }
 function dnDrawItem(it) { const b = dnSprBox(it), S = FN_SPR_F[it.F.spr]; if (!S || !S.img.complete || !S.img.width) return;
   if (it.kind === 'tisch') { g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(it.x, it.y + 4, 140, 22, 0, 0, 7); g.fill(); }
   if (it.kind === 'teppich') { g.save(); g.globalAlpha = 0.95; g.drawImage(S.img, b.x, b.y, b.w, b.h); g.restore(); return; }
+  if (it.F.spr === 11 && it.r) { if (dnDrawChairRot(it, b)) return; }
   const flip = !!it.fl !== (it.kind === 'buero' && it.F.spr === 23 && it.x > (DN_OFFICE.x0 + DN_OFFICE.x1) / 2);
   if (flip) { g.save(); g.translate(it.x, 0); g.scale(-1, 1); g.drawImage(S.img, -b.w / 2, b.y, b.w, b.h); g.restore(); } else g.drawImage(S.img, b.x, b.y, b.w, b.h); }
 function dnAniPos(j) { if (bp.drag && bp.drag.t === 'a' && bp.drag.i === j) return { x: bp.drag.x, y: bp.drag.y }; const s = dinerS.apos[j]; return s >= 0 ? dnSlotPos(s) : null; }
@@ -7326,7 +7341,8 @@ const bp = { on: false, drag: null, hover: null, scroll: 0, msg: null };
 function bpStart() { if (cur !== 'diner') return; dnItemsUpd(); bp.on = true; bp.drag = null; dm.on = false; keys.clear(); DSFX.klick(); }
 function bpStop() { bp.on = false; bp.drag = null; saveDiner(); dnTablesUpd(); }
 function bpTray() { dnItemsUpd(); const L = dnIt.filter(it => it.lager).map(it => ({ ...it }));
-  dinerS.anis.forEach((id, j) => { if (!(dinerS.apos[j] >= 0) || !dnSlotPos(dinerS.apos[j])) L.push({ t: 'a', i: j, id, A: ANIMS[id] }); }); return L; }
+  dinerS.anis.forEach((id, j) => { if (!(dinerS.apos[j] >= 0) || !dnSlotPos(dinerS.apos[j])) L.push({ t: 'a', i: j, id, A: ANIMS[id] }); });
+  const G = []; for (const it of L) { const e = G.find(q => q.t === it.t && q.id === it.id); if (e) e.n++; else G.push({ ...it, n: 1 }); } return G; }
 function bpUi() { const w = Math.min(VW - 40, 1300), x = (XL + XR) / 2 - w / 2; return { top: { x, y: 12, w, h: 70 }, done: { x: x + w - 200, y: 20, w: 186, h: 54 }, rot: { x: x + w - 400, y: 20, w: 190, h: 54 }, tray: { x, y: H - 132, w: w - 210, h: 120 }, sell: { x: x + w - 196, y: H - 132, w: 196, h: 120 } }; }
 function bpIn(r, x, y) { return x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h; }
 function bpHit(wx, wy) { // oberstes Teil unter der Maus
@@ -7335,7 +7351,9 @@ function bpHit(wx, wy) { // oberstes Teil unter der Maus
   for (const it of L) { const b = dnSprBox(it); if (wx > b.x && wx < b.x + b.w && wy > b.y && wy < b.y + b.h) return { t: 'f', i: it.i }; } return null; }
 function bpRotate() { const h = bp.drag ? { t: bp.drag.t, i: bp.drag.i } : bp.hover || bp.sel; if (!h) { bp.msg = { t: 1.6, txt: 'Erst ein Teil anklicken oder Maus drauf' }; DSFX.nein(); return; }
   if (h.t === 'a') { dinerS.aflip = dinerS.aflip || []; dinerS.aflip[h.i] = !dinerS.aflip[h.i]; }
-  else { const it = dnIt.find(q => q.i === h.i); if (!it) return; const p = dinerS.fpos[h.i]; dinerS.fpos[h.i] = { x: p && p.x !== undefined ? p.x : it.x, y: p && p.y !== undefined ? p.y : it.y, f: p && p.f === -1 ? 1 : -1 }; if (bp.drag) bp.drag.fl = dinerS.fpos[h.i].f === -1; }
+  else { const it = dnIt.find(q => q.i === h.i); if (!it) return; const p = dinerS.fpos[h.i], np = { x: p && p.x !== undefined ? p.x : it.x, y: p && p.y !== undefined ? p.y : it.y, f: p && p.f || 1, r: p && p.r || 0 };
+    if (it.F.spr === 11) { np.r = (np.r + 1) % 4; bp.msg = { t: 1, txt: ['Stuhl: vorne', 'Stuhl: Seite', 'Stuhl: hinten', 'Stuhl: andere Seite'][np.r] }; } else np.f = np.f === -1 ? 1 : -1;
+    dinerS.fpos[h.i] = np; if (bp.drag) { bp.drag.fl = np.f === -1; bp.drag.r = np.r; } }
   DSFX.klick(); saveDiner(); dnTablesUpd(); }
 function bpGrab(h, wx, wy) { bp.sel = h; if (h.t === 'a') { const p = dnAniPos(h.i) || { x: wx, y: wy + 100 }; bp.drag = { t: 'a', i: h.i, x: p.x, y: p.y, dx: wx - p.x, dy: wy - p.y }; }
   else { const it = dnIt.find(q => q.i === h.i); bp.drag = { t: 'f', i: h.i, x: it.x, y: it.y, dx: wx - it.x, dy: wy - it.y, kind: it.kind }; } DSFX.plopp(); }
@@ -7359,7 +7377,7 @@ function bpUp(x, y) { const d = bp.drag; if (!d) return; bp.drag = null; const u
     let best = -1, bd = 1e9; const n = dnStageList().length * 4; for (let s = 0; s < n; s++) { const p = dnSlotPos(s), dd = Math.hypot(p.x - d.x, p.y - d.y); if (dd < bd) { bd = dd; best = s; } }
     if (best < 0 || bd > 320) { bp.msg = { t: 2, txt: n ? 'Auf eine Bühne ziehen!' : 'Du brauchst erst eine Bühne!' }; DSFX.nein(); dinerS.apos[d.i] = dinerS.apos[d.i] >= 0 ? dinerS.apos[d.i] : -1; return; }
     const other = dinerS.apos.findIndex((s, j) => s === best && j !== d.i); if (other >= 0) dinerS.apos[other] = dinerS.apos[d.i]; dinerS.apos[d.i] = best; }
-  else { const old = dinerS.fpos[d.i]; dinerS.fpos[d.i] = { x: Math.round(d.x), y: Math.round(d.y), f: old && old.f || 1 }; }
+  else { const old = dinerS.fpos[d.i]; dinerS.fpos[d.i] = { x: Math.round(d.x), y: Math.round(d.y), f: old && old.f || 1, r: old && old.r || 0 }; }
   DSFX.plopp(); saveDiner(); dnTablesUpd(); }
 cv.addEventListener('pointermove', e => { if (!bp.on) return; const [x, y] = toCanvas(e); bpMove(x, y); });
 addEventListener('pointerup', e => { if (!bp.on) return; const [x, y] = toCanvas(e); bpUp(x, y); });
@@ -7374,7 +7392,7 @@ function drawBpWorld() { if (!bp.on || cur !== 'diner') return; const [y0, y1] =
   if (d && d.t === 'f') { const a = dnArea(d.kind); if (a) { g.setLineDash([14, 10]); g.strokeStyle = '#7ad8ff'; g.lineWidth = 4; g.strokeRect(a.x0 - 40, a.y0 - (d.kind === 'wand' || d.kind === 'buero' ? 120 : 10), a.x1 - a.x0 + 80, a.y1 - a.y0 + (d.kind === 'wand' || d.kind === 'buero' ? 130 : 20)); g.setLineDash([]); } }
   if (d && d.t === 'a') { const n = dnStageList().length * 4; for (let s = 0; s < n; s++) { const p = dnSlotPos(s), used = dinerS.apos.some((v, j) => v === s && j !== d.i); g.fillStyle = used ? 'rgba(255,180,60,.35)' : 'rgba(120,220,255,.35)'; g.strokeStyle = used ? '#ffb43c' : '#7ad8ff'; g.lineWidth = 3; g.beginPath(); g.ellipse(p.x, p.y, 44, 12, 0, 0, 7); g.fill(); g.stroke(); } }
   const hv = !d && bp.hover; if (hv) { if (hv.t === 'a') { const p = dnAniPos(hv.i); if (p) { g.strokeStyle = '#7ad8ff'; g.lineWidth = 4; g.strokeRect(p.x - 60, p.y - 215, 120, 220); } } else { const it = dnIt.find(q => q.i === hv.i); if (it) { const b = dnSprBox(it); g.strokeStyle = '#7ad8ff'; g.lineWidth = 4; g.strokeRect(b.x - 6, b.y - 6, b.w + 12, b.h + 12); } } }
-  if (d) { g.globalAlpha = 0.85; if (d.t === 'f') { const it = { ...dnIt.find(q => q.i === d.i), x: d.x, y: d.y, kind: d.kind, F: DN_FURN[dinerS.furn[d.i]] }; if (d.fl !== undefined) it.fl = d.fl; dnDrawItem(it); const b = dnSprBox(it); g.globalAlpha = 1; g.strokeStyle = '#fff'; g.lineWidth = 4; g.setLineDash([8, 6]); g.strokeRect(b.x - 6, b.y - 6, b.w + 12, b.h + 12); g.setLineDash([]); }
+  if (d) { g.globalAlpha = 0.85; if (d.t === 'f') { const it = { ...dnIt.find(q => q.i === d.i), x: d.x, y: d.y, kind: d.kind, F: DN_FURN[dinerS.furn[d.i]] }; if (d.fl !== undefined) it.fl = d.fl; if (d.r !== undefined) it.r = d.r; dnDrawItem(it); const b = dnSprBox(it); g.globalAlpha = 1; g.strokeStyle = '#fff'; g.lineWidth = 4; g.setLineDash([8, 6]); g.strokeRect(b.x - 6, b.y - 6, b.w + 12, b.h + 12); g.setLineDash([]); }
     else aniDraw(dinerS.anis[d.i], d.x, d.y, 0.82, 'scare'); g.globalAlpha = 1; }
   g.restore(); }
 function drawBpHud(dt) { if (!bp.on) return; if (cur !== 'diner' || dn.on) { bp.on = false; return; } const u = bpUi(), T = bpTray();
@@ -7387,10 +7405,11 @@ function drawBpHud(dt) { if (!bp.on) return; if (cur !== 'diner' || dn.on) { bp.
   // Lager
   const over = bp.drag && bp.drag.sy !== undefined;
   g.fillStyle = over && bpIn(u.tray, bp.drag.sx, bp.drag.sy) ? '#7a98f8' : '#5a78d8'; g.strokeStyle = '#111'; g.beginPath(); g.roundRect(u.tray.x, u.tray.y, u.tray.w, u.tray.h, 6); g.fill(); g.stroke();
-  g.fillStyle = '#111'; g.font = '900 20px ' + DM_FONT; g.textAlign = 'left'; g.fillText('Lager (' + T.length + ')', u.tray.x + 16, u.tray.y + 18);
+  g.fillStyle = '#111'; g.font = '900 20px ' + DM_FONT; g.textAlign = 'left'; g.fillText('Lager (' + T.reduce((a, q) => a + q.n, 0) + ')', u.tray.x + 16, u.tray.y + 18);
   if (!T.length) { g.fillStyle = 'rgba(255,255,255,.8)'; g.font = '800 18px ' + DM_FONT; g.fillText('leer – hierher ziehen, um etwas wegzuräumen', u.tray.x + 16, u.tray.y + 66); }
   T.slice(bp.scroll, bp.scroll + 10).forEach((it, k) => { const bx = u.tray.x + 14 + k * 104, by = u.tray.y + 32; if (bx + 96 > u.tray.x + u.tray.w - 40) return; g.fillStyle = '#eef0f6'; g.strokeStyle = '#111'; g.lineWidth = 3; g.beginPath(); g.roundRect(bx, by, 96, 80, 6); g.fill(); g.stroke();
-    const S = it.t === 'a' ? FN_SPR_A[it.A.spr] : FN_SPR_F[it.F.spr]; if (S && S.img.complete && S.img.width) { const k2 = Math.min(84 / S.w, 70 / S.h); g.drawImage(S.img, bx + 48 - S.w * k2 / 2, by + 76 - S.h * k2, S.w * k2, S.h * k2); } });
+    const S = it.t === 'a' ? FN_SPR_A[it.A.spr] : FN_SPR_F[it.F.spr]; if (S && S.img.complete && S.img.width) { const k2 = Math.min(84 / S.w, 70 / S.h); g.drawImage(S.img, bx + 48 - S.w * k2 / 2, by + 76 - S.h * k2, S.w * k2, S.h * k2); }
+    if (it.n > 1) { g.fillStyle = '#ffd23a'; g.strokeStyle = '#111'; g.lineWidth = 3; g.beginPath(); g.roundRect(bx + 52, by - 8, 50, 28, 8); g.fill(); g.stroke(); g.fillStyle = '#111'; g.font = '900 18px ' + DM_FONT; g.textAlign = 'center'; g.fillText('×' + it.n, bx + 77, by + 7); g.textAlign = 'left'; } });
   if (bp.scroll > 0) { g.fillStyle = '#111'; g.font = '900 30px system-ui'; g.fillText('‹', u.tray.x + 10, u.tray.y + 72); } if (T.length > bp.scroll + 10) { g.fillStyle = '#111'; g.font = '900 30px system-ui'; g.textAlign = 'right'; g.fillText('›', u.tray.x + u.tray.w - 10, u.tray.y + 72); }
   // Verkaufen
   const sOver = over && bpIn(u.sell, bp.drag.sx, bp.drag.sy); g.fillStyle = sOver ? '#ff7a6a' : '#e86a5a'; g.strokeStyle = '#111'; g.lineWidth = 5; g.beginPath(); g.roundRect(u.sell.x, u.sell.y, u.sell.w, u.sell.h, 6); g.fill(); g.stroke();
@@ -10473,6 +10492,7 @@ function drawSeasonAir(dt) {
 // Große Updates
 OUTFITS.bobi.abil = ['welle'];
 const BIG_UPDATES = [
+  ['2.4.2', 'Stühle drehen & Lager stapeln', 'Stühle lassen sich in 4 Richtungen drehen (vorne, Seite, hinten). Gleiche Sachen im Lager werden gestapelt.'],
   ['2.4.1', 'Unbegrenzt + Drehen', 'Diner-Möbel kann man jetzt so oft kaufen, wie man will, und im Blueprint Mode mit R, dem Mausrad oder dem Drehen-Knopf drehen.'],
   ['2.4', 'Diner-Personal', 'Neu im Diner-Menü unter Personal: bis zu 5 Pizzabäcker, die selbst backen und servieren, und ein Nachtwächter, der von 0 bis 6 Uhr die Nachtschicht übernimmt.'],
   ['2.3.2', 'Gekauftes ins Lager', 'Neu gekaufte Möbel und Animatronics landen im Lager und werden im Blueprint Mode aufgestellt.'],
