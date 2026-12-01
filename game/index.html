@@ -11024,6 +11024,7 @@ function drawSeasonAir(dt) {
 // Große Updates
 OUTFITS.bobi.abil = ['welle'];
 const BIG_UPDATES = [
+  ['2.8.4', 'FPS-Anzeige', 'Die FPS-Anzeige liegt jetzt immer ganz oben.'],
   ['2.8.3', 'FPS-Einstellungen', 'Im Handy unter Einstellungen: FPS-Limit (30 bis 144 oder aus) und eine FPS-Anzeige zum An- und Ausschalten.'],
   ['2.8.2', 'Mehr FPS', 'Räume mit festem Hintergrund werden nur noch einmal gemalt und dann wiederverwendet. Die PC-App nutzt jetzt immer die Grafikkarte. Aussehen bleibt gleich.'],
   ['2.8.1', 'Wildnis flüssiger', 'Die Wildnis zeichnet jetzt nur noch, was um dich herum sichtbar ist, und Bäume/Steine werden viel sparsamer gemalt – ungefähr doppelt so flüssig.'],
@@ -13086,7 +13087,7 @@ let lastErr = null, errCount = 0;
 const FPS = { lim: 0, show: false, last: 0, n: 0, t0: 0, val: 0 }; try { Object.assign(FPS, JSON.parse(localStorage.getItem('bob-fps') || '{}')); } catch (e) {}
 const FPS_OPT = [0, 30, 60, 90, 120, 144];
 function saveFps() { try { localStorage.setItem('bob-fps', JSON.stringify({ lim: FPS.lim, show: FPS.show })); } catch (e) {} }
-function fpsName() { return FPS.lim ? FPS.lim + ' FPS' : 'Aus (so viel wie geht)'; }
+function fpsName() { return FPS.lim ? FPS.lim + ' FPS' : 'kein Limit'; }
 function drawFps() { if (!FPS.show) return; const txt = FPS.val + ' FPS'; g.save(); g.font = '800 18px system-ui'; const w = g.measureText(txt).width + 22; g.fillStyle = 'rgba(0,0,0,.55)'; g.beginPath(); g.roundRect(XL + 12, H - 52, w, 34, 10); g.fill();
   g.fillStyle = FPS.val >= 55 ? '#7aff9a' : FPS.val >= 30 ? '#ffd23a' : '#ff6a5a'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(txt, XL + 23, H - 34); g.restore(); }
 function frame(t) {
@@ -13220,7 +13221,7 @@ function frameBody(t) {
   if (bus && ROOMS[cur].stop) drawBus(bus.x);
   drawLeash(); drawPill(); }
   XL = SXL; XR = SXR; VW = SVW; g.setTransform(RS, 0, 0, RS, -XL * RS, 0);
-  drawNight(); drawWildHud(); drawJoy(); drawMenu(); drawClock(); drawAbilHud(); drawKrAlarm(); drawBuildUI(); drawWardrobe(); drawCatalog(dt); drawWeb(dt); drawKal(); drawDinerBtn(); drawWork(dt); drawRace(dt); drawDinerNight(dt); drawDinerMenu(dt); drawKitchen(dt); drawBpHud(dt); drawScpHud(); drawScpInfo(); drawBfPhotos(); drawFps(); drawHotbar(); drawBag(); drawPhone(dt); drawKeybinds(dt); drawStudio(dt); drawPetPanel(); drawJailHud(); drawApoHud(); drawMmoHud(); drawSleep(dt); drawStanze(dt); drawTresorGame(dt); drawChase(dt); drawOverlay(dt); drawDeviceAsk();
+  drawNight(); drawWildHud(); drawJoy(); drawMenu(); drawClock(); drawAbilHud(); drawKrAlarm(); drawBuildUI(); drawWardrobe(); drawCatalog(dt); drawWeb(dt); drawKal(); drawDinerBtn(); drawWork(dt); drawRace(dt); drawDinerNight(dt); drawDinerMenu(dt); drawKitchen(dt); drawBpHud(dt); drawScpHud(); drawScpInfo(); drawBfPhotos(); drawHotbar(); drawBag(); drawPhone(dt); drawKeybinds(dt); drawStudio(dt); drawPetPanel(); drawJailHud(); drawApoHud(); drawMmoHud(); drawSleep(dt); drawStanze(dt); drawTresorGame(dt); drawChase(dt); drawOverlay(dt); drawDeviceAsk(); drawFps();
   requestAnimationFrame(frame);
 }
 if (jailed()) { cur = 'zellen'; bob.x = 600; bob.y = 600; }
