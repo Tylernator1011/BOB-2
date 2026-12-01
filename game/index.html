@@ -6983,7 +6983,7 @@ function dmAct() { const id = dmCur(), st = dmState(id); if (!st.ok) { DSFX.nein
     if (dm.tab !== 'ani' && DN_FURN[id].kind === 'buehne') dinerS.anis.splice(dnCount('buehne') * 4);
     bank.money += st.sell; bank.log.push({ t: 'Diner verkauft: ' + (dm.tab === 'ani' ? ANIMS[id].name : DN_FURN[id].name), v: st.sell }); saveBank(); saveDiner(); dnTablesUpd(); DSFX.kauf(); dm.flash = { t: 0.5, c: '#5cc87a' }; return; }
   const P = dm.tab === 'ani' ? ANIMS[id] : DN_FURN[id]; bank.money -= P.price; bank.log.push({ t: (dm.tab === 'ani' ? 'Animatronic ' : 'Diner: ') + P.name, v: -P.price }); saveBank();
-  (dm.tab === 'ani' ? dinerS.anis : dinerS.furn).push(id); saveDiner(); dnTablesUpd(); DSFX.kauf(); dm.flash = { t: 0.5, c: '#5cc87a' }; }
+  dnItemsUpd(); if (dm.tab === 'ani') { dinerS.anis.push(id); dinerS.apos.push(-1); } else { dinerS.furn.push(id); dinerS.fpos.push('lager'); } saveDiner(); dnTablesUpd(); DSFX.kauf(); dm.flash = { t: 1.4, c: '#5cc87a', txt: 'Liegt im Lager – im BLUEPRINT MODE aufstellen!' }; }
 function dmStep(d) { const L = dmList(); if (!L.length || dm.tab === 'nacht') return; dm.i[dm.tab] = ((dm.i[dm.tab] || 0) + d + L.length) % L.length; DSFX.klick(); }
 function dmTab(t) { if (t === 'ani' && !dnCount('buehne') && !dm.bp) { DSFX.nein(); dm.flash = { t: 0.8, c: '#e0402a', txt: 'Erst eine Bühne kaufen (unter Möbel)!' }; return; } dm.tab = t; DSFX.klick(); }
 function dmIn(b, u, v) { return u > b[0] && u < b[0] + b[2] && v > b[1] && v < b[1] + b[3]; }
@@ -10411,6 +10411,7 @@ function drawSeasonAir(dt) {
 // Große Updates
 OUTFITS.bobi.abil = ['welle'];
 const BIG_UPDATES = [
+  ['2.3.2', 'Gekauftes ins Lager', 'Neu gekaufte Möbel und Animatronics landen im Lager und werden im Blueprint Mode aufgestellt.'],
   ['2.3', 'Blueprint Mode', 'Im Diner kannst du jetzt alles selbst platzieren: Blueprint Mode im Diner-Menü, Sachen ziehen, ins Lager legen oder verkaufen. Das Büro ist jetzt ein eigener Raum hinter den zwei Türen.'],
   ['2.2.1', 'Büro-Wand', 'Das Büro hat jetzt richtige, geschlossene Wände – man kann nicht mehr durchschauen.'],
   ['2.2', 'Neue Menüs & Diner 2.0', 'Jedes Menü hat jetzt seinen eigenen Look. Diner: neues Verwaltungsmenü mit Werten (mehr Atmosphäre = mehr Geld), Pizza selbst belegen, Ofen-Ansicht, neues Büro, Türen gehen automatisch auf und das Diner ist viel größer.'],
