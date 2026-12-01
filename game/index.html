@@ -1481,7 +1481,7 @@ function drawApoAct() {
     if (p > 0.4) marker('mampf', hx - 80 * s, hy - 20 * s + Math.sin(t * 12) * 4, 28, '#fff');
   } else if (a.k === 'wasser') {
     const tilt = Math.min(1, p * 2) * 1.8, x = hx + 60 * s, y = hy + 60 * s;
-    g.translate(x, y); g.rotate(-tilt); g.fillStyle = 'rgba(120,200,255,.9)'; g.beginPath(); g.roundRect(-12 * s, -30 * s, 24 * s, 50 * s, 6); g.fill(); g.stroke(); g.fillStyle = '#2f6fe0'; g.fillRect(-7 * s, -40 * s, 14 * s, 10 * s); g.setTransform(1, 0, 0, 1, -(SXL + camX), 0);
+    g.translate(x, y); g.rotate(-tilt); g.fillStyle = 'rgba(120,200,255,.9)'; g.beginPath(); g.roundRect(-12 * s, -30 * s, 24 * s, 50 * s, 6); g.fill(); g.stroke(); g.fillStyle = '#2f6fe0'; g.fillRect(-7 * s, -40 * s, 14 * s, 10 * s); g.setTransform(RS, 0, 0, RS, -(SXL + camX) * RS, 0);
     if (p > 0.4) for (let i = 0; i < 5; i++) { const q = (t * 2 + i * 0.2) % 1; g.fillStyle = 'rgba(120,200,255,.9)'; g.beginPath(); g.arc(hx + 30 * s - q * 20 * s, hy + 60 * s + q * 60 * s, 5 * s, 0, 7); g.fill(); }
     if (p > 0.4) marker('gluck', hx - 80 * s, hy - 20 * s + Math.sin(t * 10) * 4, 28, '#bfe9ff');
   } else if (a.k === 'medi') {
@@ -3780,7 +3780,7 @@ const ACC_SLOTS = { kopf: 'Kopf', gesicht: 'Gesicht', hals: 'Hals', ruecken: 'R�
 const FIT = {}; let FIT_DONE = false;
 // Misst jedes Outfit einmal: wie weit ragt es über den Kopf, wie breit ist es unten
 function measureFits() {
-  FIT_DONE = true;
+  FIT_DONE = true; const gMain = g, fc = document.createElement('canvas'); fc.width = 800; fc.height = 800; g = fc.getContext('2d', { willReadFrequently: true });
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
   const k = 0.5, X = 400, Y = 760, headTop = Y + (-BODY.h - HEAD.h + 2) * k;
   for (const id of Object.keys(OUTFITS)) {
@@ -3791,7 +3791,7 @@ function measureFits() {
       FIT[id] = { top: Math.max(0, (headTop - top) / k), half: half / k };
     } catch (e) { FIT[id] = { top: 0, half: BODY.w / 2 }; }
   }
-  g.clearRect(0, 0, 800, 800); g.restore();
+  g.clearRect(0, 0, 800, 800); g.restore(); g = gMain;
 }
 function fitOf(id) { return FIT[id] || { top: 0, half: BODY.w / 2 }; }
 const ACC = {
@@ -10727,6 +10727,7 @@ function drawSeasonAir(dt) {
 // Große Updates
 OUTFITS.bobi.abil = ['welle'];
 const BIG_UPDATES = [
+  ['2.5.1', 'Weniger Lag', 'Neue Grafik-Einstellung (Handy → Einstellungen): Auto passt die Auflösung automatisch an, wenn das Spiel ruckelt. Hoch / Mittel / Niedrig kann man auch fest wählen.'],
   ['2.5', 'SCP Foundation', 'Neu im bobnet: die SCP Foundation unter deiner Untergrund-Basis. 3 Etagen (Safe, Euclid, Keter), Info-Tafeln an jeder Zelle und Einsätze, um die SCPs einzufangen. Nach dem ersten Einsatz gibt es das Wachen-Outfit.'],
   ['2.4.3', 'Entertainment-Limit', 'Entertainment geht jetzt bis 50 – jedes Gerät zählt, egal wie oft.'],
   ['2.4.2', 'Stühle drehen & Lager stapeln', 'Stühle lassen sich in 4 Richtungen drehen (vorne, Seite, hinten). Gleiche Sachen im Lager werden gestapelt.'],
@@ -11723,6 +11724,9 @@ function drawSettingsApp(s) {
     btns.push({ b, act: () => { togglePhone(false); kb.open = true; kb.wait = null; kb.scroll = 0; kb.t0 = performance.now(); } });
     iy = s.y + 392;
   }
+  { const b = { x: s.x + 20, y: iy - 16, w: s.w - 40, h: 56 }; g.fillStyle = '#5a3ab0'; g.beginPath(); g.roundRect(b.x, b.y, b.w, b.h, 14); g.fill();
+    g.fillStyle = '#fff'; g.font = '800 18px system-ui'; g.textAlign = 'left'; g.fillText('🖥  Grafik: ' + { auto: 'Auto (' + Math.round(GFX.rs * 100) + ' %)', hoch: 'Hoch', mittel: 'Mittel', niedrig: 'Niedrig' }[GFX.mode], b.x + 20, b.y + 29);
+    g.textAlign = 'right'; g.fillText('ändern', b.x + b.w - 20, b.y + 29); btns.push({ b, act: () => gfxCycle() }); iy += 72; }
   g.fillStyle = '#6b7280'; g.font = '500 15px system-ui'; g.textAlign = 'left';
   const K = id => keyName(kbCode(id));
   const info = isTouch() ? ['Touch: Ziehen zum Laufen,', 'Taschen-Knopf für das Inventar.', 'Fähigkeiten oben links antippen.'] : ['Tastatur: ' + K('u') + K('l') + K('d') + K('r') + ' laufen, ' + K('e') + ' reden,', K('bag') + ' Inventar, ' + K('phone') + ' Handy, ' + K('ab1') + ' Fähigkeit.'];
@@ -12730,24 +12734,36 @@ function drawKeybinds(dt) {
   g.fillStyle = '#3a4152'; g.beginPath(); g.roundRect(bs.x, bs.y, bs.w, bs.h, 14); g.fill();
   g.fillStyle = '#13b84a'; g.beginPath(); g.roundRect(bf.x, bf.y, bf.w, bf.h, 14); g.fill();
   g.fillStyle = '#fff'; g.font = '800 18px system-ui'; g.textAlign = 'center'; g.fillText('Standard', bs.x + bs.w / 2, bs.y + 25); g.fillText('Fertig', bf.x + bf.w / 2, bf.y + 25);
-  kb.btnStd = bs; kb.btnOk = bf;
-  g.fillStyle = kb.msgT > 0 ? '#ffd23a' : '#8a93a6'; g.font = '600 14px system-ui'; g.fillText(kb.msgT > 0 ? kb.msg : (kb.wait ? 'Esc = abbrechen' : 'Klick auf eine Aktion, dann neue Taste drücken'), b.x + b.w / 2, bs.y + 25);
+  const bg2 = { x: b.x + b.w / 2 - 120, y: bs.y, w: 240, h: 50 }; g.fillStyle = '#5a3ab0'; g.beginPath(); g.roundRect(bg2.x, bg2.y, bg2.w, bg2.h, 14); g.fill(); g.fillStyle = '#fff'; g.fillText('Grafik: ' + { auto: 'Auto (' + Math.round(GFX.rs * 100) + ' %)', hoch: 'Hoch', mittel: 'Mittel', niedrig: 'Niedrig' }[GFX.mode], bg2.x + bg2.w / 2, bg2.y + 25);
+  kb.btnStd = bs; kb.btnOk = bf; kb.btnGfx = bg2;
+  g.fillStyle = kb.msgT > 0 ? '#ffd23a' : '#8a93a6'; g.font = '600 14px system-ui'; g.fillText(kb.msgT > 0 ? kb.msg : (kb.wait ? 'Esc = abbrechen' : 'Klick auf eine Aktion, dann neue Taste drücken'), b.x + b.w / 2, bs.y - 18);
   g.restore();
 }
 function kbClick(x, y) {
   const inb = (r) => r && x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h;
   if (inb(kb.btnOk)) { kb.open = false; kb.wait = null; return; }
+  if (inb(kb.btnGfx)) { gfxCycle(); kb.msg = 'Grafik: ' + GFX.mode + ' – weniger = flüssiger, aber unschärfer'; kb.msgT = 2.5; return; }
   if (inb(kb.btnStd)) { kbBind = {}; kbSave(); kb.wait = null; kb.msg = 'Alles auf Standard zurückgesetzt.'; kb.msgT = 2; return; }
   for (const r of kb.rows) if (inb(r.b)) { kb.wait = kb.wait === r.id ? null : r.id; return; }
   if (!inb(kbBox())) { kb.open = false; kb.wait = null; } else kb.wait = null;
 }
 cv.addEventListener('wheel', e => { if (!kb.open) return; e.preventDefault(); kb.scroll += e.deltaY * 0.8; }, { passive: false });
 
+// Grafik: Auflösung der Zeichenfläche (Auto passt sich an, wenn es ruckelt)
+const GFX = { mode: localStorage.getItem('bob-gfx') || 'auto', rs: 1, acc: 0, n: 0, slow: 0, fast: 0 };
+const GFX_RS = { hoch: 1, mittel: 0.75, niedrig: 0.55 };
+function gfxApply() { const rs = GFX.mode === 'auto' ? GFX.rs : GFX_RS[GFX.mode]; RS = rs; const w = Math.round(VW * RS), h = Math.round(H * RS); if (cv.width !== w) cv.width = w; if (cv.height !== h) cv.height = h; }
+function gfxTick(ms) { if (GFX.mode !== 'auto' || document.hidden) return; GFX.acc += ms; GFX.n++; if (GFX.n < 90) return; const avg = GFX.acc / GFX.n; GFX.acc = 0; GFX.n = 0;
+  if (avg > 21) { GFX.slow++; GFX.fast = 0; } else if (avg < 17.6) { GFX.fast++; GFX.slow = 0; } else { GFX.slow = 0; GFX.fast = 0; }
+  const steps = [1, 0.85, 0.7, 0.55]; let k = steps.indexOf(GFX.rs); if (k < 0) k = 0;
+  const now = performance.now(); if (GFX.slow >= 2 && k < steps.length - 1) { GFX.rs = steps[k + 1]; GFX.slow = 0; GFX.block = now + 90000; gfxApply(); } else if (GFX.fast >= 6 && k > 0 && now > (GFX.block || 0)) { GFX.rs = steps[k - 1]; GFX.fast = 0; gfxApply(); } }
+function gfxCycle() { const O = ['auto', 'hoch', 'mittel', 'niedrig']; GFX.mode = O[(O.indexOf(GFX.mode) + 1) % O.length]; try { localStorage.setItem('bob-gfx', GFX.mode); } catch (e) {} if (GFX.mode === 'auto') GFX.rs = 1; gfxApply(); }
+let RS = 1;
 function fit() {
   const a = innerWidth / Math.max(1, innerHeight);
   VW = Math.max(W, Math.min(2600, Math.round(H * a)));
   XL = -(VW - W) / 2; XR = W + (VW - W) / 2; SXL = XL; SXR = XR; SVW = VW;
-  if (cv.width !== VW) cv.width = VW;
+  gfxApply();
   cv.style.width = a >= W / H ? '100vw' : '100vw';
   cv.style.height = a >= W / H ? '100vh' : 'auto';
   // Knöpfe am Rand mitnehmen
@@ -12766,7 +12782,7 @@ function frame(t) {
 function frameBody(t) {
   if (!ROOMS[cur]) { cur = 'haltestelle'; bob.x = 600; bob.y = 650; }
   if (!FIT_DONE && t > 600) measureFits();
-  const dt = Math.min(0.05, (t - last) / 1000); last = t;
+  gfxTick(t - last); const dt = Math.min(0.05, (t - last) / 1000); last = t;
   // große Räume: Kamera folgt Bob
   { const RW = ROOMS[cur].wide; XL = SXL; XR = SXR; VW = SVW; camX = 0;
     const zt = cur === 'garten' && lief.tierhaus2 && !build.on && Math.abs(bob.x - TH.x) < 650 && bob.y < H ? 0.68 : 1;
@@ -12780,7 +12796,7 @@ function frameBody(t) {
       camX = camLeft - SXL; XL = RW[0]; XR = RW[1]; VW = XR - XL;
     } else camLeft = SXL;
     camZv = z; const tall = ROOMS[cur].tall || 0; const vt = ROOMS[cur].vtop || 0; camTop = (tall || vt) ? Math.max(vt, Math.min(tall, bob.y - H * 0.62)) : 0; }
-  g.setTransform(camZv, 0, 0, camZv, -camZv * camLeft, H * (1 - camZv) - camZv * camTop);
+  g.setTransform(camZv * RS, 0, 0, camZv * RS, RS * (-camZv * camLeft), RS * (H * (1 - camZv) - camZv * camTop));
   let vx = (keys.has('r') ? 1 : 0) - (keys.has('l') ? 1 : 0);
   let vy = (keys.has('d') ? 1 : 0) - (keys.has('u') ? 1 : 0);
   if (joy.on && Math.hypot(joy.dx, joy.dy) > 0.15) { vx = joy.dx; vy = joy.dy; }
@@ -12884,7 +12900,7 @@ function frameBody(t) {
   drawSeasonAir(dt);
   if (bus && ROOMS[cur].stop) drawBus(bus.x);
   drawLeash(); drawPill(); }
-  XL = SXL; XR = SXR; VW = SVW; g.setTransform(1, 0, 0, 1, -XL, 0);
+  XL = SXL; XR = SXR; VW = SVW; g.setTransform(RS, 0, 0, RS, -XL * RS, 0);
   drawNight(); drawWildHud(); drawJoy(); drawMenu(); drawClock(); drawAbilHud(); drawKrAlarm(); drawBuildUI(); drawWardrobe(); drawCatalog(dt); drawWeb(dt); drawKal(); drawDinerBtn(); drawWork(dt); drawRace(dt); drawDinerNight(dt); drawDinerMenu(dt); drawKitchen(dt); drawBpHud(dt); drawScpHud(); drawScpInfo(); drawHotbar(); drawBag(); drawPhone(dt); drawKeybinds(dt); drawStudio(dt); drawPetPanel(); drawJailHud(); drawApoHud(); drawMmoHud(); drawSleep(dt); drawStanze(dt); drawTresorGame(dt); drawChase(dt); drawOverlay(dt); drawDeviceAsk();
   requestAnimationFrame(frame);
 }
