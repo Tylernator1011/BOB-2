@@ -5,6 +5,12 @@ const { autoUpdater } = require('electron-updater');
 
 let win;
 
+// Grafikkarte immer mitmalen lassen (sonst malt bei manchen Treibern nur der Prozessor = Ruckeln)
+app.commandLine.appendSwitch('ignore-gpu-blocklist');
+app.commandLine.appendSwitch('enable-gpu-rasterization');
+app.commandLine.appendSwitch('enable-zero-copy');
+app.commandLine.appendSwitch('enable-accelerated-2d-canvas');
+
 function createWindow() {
   win = new BrowserWindow({
     width: 1280,

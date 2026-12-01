@@ -2539,6 +2539,35 @@ function drawOutside() {
   drawSidewalk(WALK); drawRoad();
 }
 
+// Feste Raum-Hintergründe als Bild merken (gleiches Aussehen, viel weniger Zeichenarbeit).
+// Bewegte Stellen (Lichter, Wolken, Rauch …) werden automatisch erkannt und weiter jedes Bild neu gemalt.
+const BGC = { info: {}, c: null, key: '', t: 0, x0: 0, y0: 0, w: 0, h: 0 }, BG_M = 320, BG_S = 0.25, BG_B = 8;
+function bgState(from, to) { for (const k of ['lineWidth', 'strokeStyle', 'fillStyle', 'font', 'textAlign', 'textBaseline', 'lineJoin', 'lineCap', 'globalAlpha', 'imageSmoothingEnabled']) to[k] = from[k]; }
+function bgArea() { const bx = Math.floor(camLeft / BG_M), by = Math.floor(camTop / 200); return { key: cur + '|' + bx + '|' + by, x0: bx * BG_M - BG_M, y0: by * 200 - 60, w: SVW + 3 * BG_M, h: H + 260 }; }
+function bgAnalyse(A) { // welche Stellen ändern sich mit der Zeit / mit Bobs Position?
+  const W2 = Math.ceil(A.w * BG_S), H2 = Math.ceil(A.h * BG_S), c = document.createElement('canvas'); c.width = W2; c.height = H2; const cx = c.getContext('2d', { willReadFrequently: true }), og = g, ob = [bob.x, bob.y], gT = gt.T;
+  const shot = (dt, dx) => { const pn = performance.now.bind(performance), dn = Date.now, t0 = pn(); performance.now = () => t0 + dt * 1000; Date.now = () => dn() + dt * 1000; gt.T = gT + dt * 7; bob.x = ob[0] + dx; cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, W2, H2); bgState(og, cx); cx.setTransform(BG_S, 0, 0, BG_S, -BG_S * A.x0, -BG_S * A.y0); g = cx;
+    try { room(); } catch (e) { return null; } finally { g = og; performance.now = pn; Date.now = dn; gt.T = gT; bob.x = ob[0]; bob.y = ob[1]; } return cx.getImageData(0, 0, W2, H2).data; };
+  const a = shot(0, 0); if (!a) return { dyn: null };
+  const bw = Math.ceil(W2 / BG_B), bh = Math.ceil(H2 / BG_B), mark = new Uint8Array(bw * bh);
+  for (const [dt, dx] of [[0.43, 0], [1.21, 260], [2.9, -300], [5.3, 0], [9.7, 120], [16.1, 0], [27.4, -200], [38.9, 0]]) { const b = shot(dt, dx); if (!b) return { dyn: null };
+    for (let i = 0; i < a.length; i += 4) if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2] || a[i + 3] !== b[i + 3]) { const px = (i >> 2) % W2, py = ((i >> 2) / W2) | 0; mark[((py / BG_B) | 0) * bw + ((px / BG_B) | 0)] = 1; } }
+  // Bänder: in jeder betroffenen Zeile die ganze Breite neu malen (Wolken & Co. wandern), plus ein Block Rand
+  const rows = []; let cnt = 0; for (let y = 0; y < bh; y++) { let any = false; for (let x = 0; x < bw; x++) if (mark[y * bw + x]) { any = true; break; } if (any) for (let k = -1; k <= 1; k++) rows[y + k] = 1; }
+  const rects = []; for (let y = 0; y < bh; y++) if (rows[y]) { let y1 = y; while (rows[y1 + 1]) y1++; rects.push([A.x0, A.y0 + y * BG_B / BG_S, A.w, (y1 - y + 1) * BG_B / BG_S]); cnt += y1 - y + 1; y = y1; }
+  return { dyn: cnt / bh > 0.6 ? null : rects }; }
+function roomCached() {
+  const R = ROOMS[cur]; if (!R || camZv !== 1 || build.on || R.mmo || R.apo || apo.on || mmo.on || GFX_BG_OFF) { room(); return; }
+  const A = bgArea(); let inf = BGC.info[A.key]; if (!inf) { inf = BGC.info[A.key] = bgAnalyse(A); }
+  if (!inf.dyn) { room(); return; }
+  const now = performance.now(), key = A.key + '|' + RS;
+  if (BGC.key !== key || now - BGC.t > 1500) {
+    if (!BGC.c) BGC.c = document.createElement('canvas'); const c = BGC.c; Object.assign(BGC, { x0: A.x0, y0: A.y0, w: A.w, h: A.h });
+    const pw = Math.ceil(A.w * RS), ph = Math.ceil(A.h * RS); if (c.width !== pw) c.width = pw; if (c.height !== ph) c.height = ph;
+    const cx = c.getContext('2d'), og = g; cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, pw, ph); bgState(og, cx); cx.setTransform(RS, 0, 0, RS, -RS * A.x0, -RS * A.y0); g = cx; try { room(); } finally { g = og; } BGC.key = key; BGC.t = now; }
+  g.drawImage(BGC.c, BGC.x0, BGC.y0, BGC.w, BGC.h);
+  if (inf.dyn.length) { g.save(); g.beginPath(); for (const r of inf.dyn) g.rect(r[0], r[1], r[2], r[3]); g.clip(); room(); g.restore(); } }
+let GFX_BG_OFF = false;
 function room() {
   const R = ROOMS[cur];
   if (R.apo) drawApoRoom(R);
@@ -10995,6 +11024,7 @@ function drawSeasonAir(dt) {
 // Große Updates
 OUTFITS.bobi.abil = ['welle'];
 const BIG_UPDATES = [
+  ['2.8.2', 'Mehr FPS', 'Räume mit festem Hintergrund werden nur noch einmal gemalt und dann wiederverwendet. Die PC-App nutzt jetzt immer die Grafikkarte. Aussehen bleibt gleich.'],
   ['2.8.1', 'Wildnis flüssiger', 'Die Wildnis zeichnet jetzt nur noch, was um dich herum sichtbar ist, und Bäume/Steine werden viel sparsamer gemalt – ungefähr doppelt so flüssig.'],
   ['2.8', 'Bigfoot', 'Im Wald der Wildnis taucht manchmal eine Wildkamera auf – schau dir die Fotos an. Und nachts … sieht man im Wald ganz selten etwas zwischen den Bäumen.'],
   ['2.7', 'D-Klassen & O5-Rat', 'Neue D-Klassen-Etage über der Safe-Etage: D-Klassen kaufen, die Wachen bringen sie zu Tests mit deinen SCPs. Im bobnet: der O5-Rat, der alles selbst managt. Mit 500 D-Klassen gibt es das D-Klassen-Outfit.'],
@@ -13067,7 +13097,7 @@ function frameBody(t) {
       camLeft = RW[1] - RW[0] <= vw ? (RW[0] + RW[1]) / 2 - vw / 2 : Math.max(RW[0], Math.min(RW[1] - vw, bob.x - vw / 2));
       camX = camLeft - SXL; XL = RW[0]; XR = RW[1]; VW = XR - XL;
     } else camLeft = SXL;
-    camZv = z; const tall = ROOMS[cur].tall || 0; const vt = ROOMS[cur].vtop || 0; camTop = (tall || vt) ? Math.max(vt, Math.min(tall, bob.y - H * 0.62)) : 0; }
+    camZv = z; const tall = ROOMS[cur].tall || 0; const vt = ROOMS[cur].vtop || 0; camTop = (tall || vt) ? Math.max(vt, Math.min(tall, bob.y - H * 0.62)) : 0; } camLeft = Math.round(camLeft * camZv * RS) / (camZv * RS); camTop = Math.round(camTop * camZv * RS) / (camZv * RS);
   g.setTransform(camZv * RS, 0, 0, camZv * RS, RS * (-camZv * camLeft), RS * (H * (1 - camZv) - camZv * camTop));
   let vx = (keys.has('r') ? 1 : 0) - (keys.has('l') ? 1 : 0);
   let vy = (keys.has('d') ? 1 : 0) - (keys.has('u') ? 1 : 0);
@@ -13119,7 +13149,7 @@ function frameBody(t) {
   if (swordOn()) { for (const k of ['atk', 'swing', 'spin']) if (MM[k] > 0) MM[k] = Math.max(0, MM[k] - dt); if (!MM.atk && !MM.dash) { if (keys.has('l')) MM.face = -1; else if (keys.has('r')) MM.face = 1; }
     if (MM.dash) { MM.dash.t -= dt; const R0 = ROOMS[cur], nx = bob.x + MM.face * 1400 * dt; if (!blocked(nx, bob.y)) bob.x = Math.max((R0.wide ? R0.wide[0] : XL) + 40, Math.min((R0.wide ? R0.wide[1] : XR) - 40, nx)); MM.swing = 0.2; if (MM.dash.t <= 0) MM.dash = null; } } spawnSeeds(); if (!bob.hidden && !fade.dir && !build.on) pickups(); updateBus(dt); updatePets(dt); checkAch(dt); if (toast.t > 0) toast.t -= dt;
   updateFade(dt);
-  if (!race.on && !dn.on) room();
+  if (!race.on && !dn.on) roomCached();
   const st = ROOMS[cur].stop;
     const list = [];
   for (const f of furn[cur] || []) if (FURN[f.t].flat && !f.hh) drawFurn(f.t, f.x, f.y, scaleAt(f.y), 1, f.r);
