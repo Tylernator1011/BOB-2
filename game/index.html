@@ -2730,6 +2730,8 @@ function drawDaemon(t, k) {
   g.restore();
   // Schweif schwingt
   { const px = (880 - DM_FX) * U, py = (610 - DM_FY) * U, a = Math.sin(tm * (mv ? 4.5 : 2)) * (mv ? 0.09 : 0.05); g.save(); g.translate(px, py + bob2); g.rotate(a); g.translate(-px, -py);
+    // Verlängerung des Schweifs nach unten (verschwindet hinter Haaren/Mantel, damit beim Schwingen kein Ende zu sehen ist)
+    { const X = v => (v - DM_FX) * U, Yv = v => (v - DM_FY) * U; g.lineCap = 'butt'; g.beginPath(); g.moveTo(X(893), Yv(575)); g.lineTo(X(838), Yv(760)); g.strokeStyle = '#111'; g.lineWidth = 34 * U; g.stroke(); g.strokeStyle = '#e8e6ea'; g.lineWidth = 24 * U; g.stroke(); g.setLineDash([9 * U, 9 * U]); g.strokeStyle = '#9a98a2'; g.lineWidth = 24 * U; g.stroke(); g.setLineDash([]); }
     if (S) for (let i = N; i >= 1; i--) dmPut(L.tail, S.tail, ddx * i / N * 0.5, ddy * i / N * 0.5); dmPut(L.tail, L.tail.img); g.restore(); }
   // Beine (beim Laufen abwechselnd anheben)
   for (const [key, sd] of [['legL', -1], ['legR', 1]]) { const Lg = L[key], lift = mv ? Math.max(0, sd * step) * 16 : 0; if (S) for (let i = N; i >= 1; i--) dmPut(Lg, S[key], ddx * i / N, ddy * i / N - lift); dmPut(Lg, Lg.img, 0, -lift); }
@@ -2757,7 +2759,9 @@ function drawKlassik(t, k) {
   const GR = mkPal('#0a8a1c', '#12d82a'), YW = mkPal('#c8a800', '#ffe600');
   const pivot = (key, a, fn) => { const [x0, y0, x1] = P[key].r, px = ((x0 + x1) / 2 - KB_FX) * KB_U, py = (y0 + 10 - KB_FY) * KB_U; g.save(); g.translate(px, py); g.rotate(a); g.translate(-px, -py); fn(); g.restore(); };
   // Beine schwingen gegenläufig
-  pivot('legL', sw * 0.32, () => kbPart(P.legL, GR, D, t)); pivot('legR', -sw * 0.32, () => kbPart(P.legR, GR, D, t));
+  // das Bein auf der Seite, zu der die Tiefe zeigt, zuletzt zeichnen – sonst liegt seine Seitenfläche sichtbar zwischen den Beinen
+  const legs = [['legL', sw * 0.32], ['legR', -sw * 0.32]]; if (t > 0) legs.reverse();
+  for (const [kk, a] of legs) pivot(kk, a, () => kbPart(P[kk], GR, D, t));
   g.save(); g.translate(0, bob2);
   const armA = mv ? sw * 0.42 : Math.sin(tm * 1.6) * 0.03;
   // hinterer Arm zuerst, je nach Drehung
