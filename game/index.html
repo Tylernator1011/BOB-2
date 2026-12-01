@@ -3356,6 +3356,7 @@ Object.assign(OUTFITS, {
       g.fillStyle = '#000'; g.fillRect(hx, hy + 18, HEAD.w, HEAD.h - 18); g.strokeRect(hx, hy + 18, HEAD.w, HEAD.h - 18);
       g.fillStyle = '#fff'; g.beginPath(); g.ellipse(hx + HEAD.w / 2 - 44 + o, hy + 80, 16, 10, 0, 0, 7); g.ellipse(hx + HEAD.w / 2 + 44 + o, hy + 80, 16, 10, 0, 0, 7); g.fill();
       g.fillStyle = '#e8c23a'; g.font = '900 30px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('O5', hx + HEAD.w / 2 + o, hy - 10); } },
+  bigfoot: { name: 'Bigfoot', bp: mkPal('#5a3a24', '#6e4a2e'), noText: true, custom: (t, k) => drawBigfoot(t, k) },
   minenarbeiter: { name: 'Minenarbeiter', bp: mkPal('#ff7a1a', '#ff9440'), noText: true,
     bodyFront: (x, y, w, h) => { g.strokeStyle = '#111'; g.lineWidth = 4; g.fillStyle = '#e8e8e8'; g.fillRect(x, y + 50, w, 14); g.fillRect(x, y + 100, w, 14); g.fillStyle = '#5a5f6a'; g.fillRect(x + w / 2 - 6, y, 12, h); g.fillStyle = '#3a2a1a'; g.fillRect(x, y + h - 26, w, 14); },
     front: (bx, by, hx, hy, t) => { const HP = mkPal('#ffd23a', '#ffe060'); g.lineWidth = 4.5; g.strokeStyle = '#111'; cube(hx - 10 + 6 * t, hy - 26, HEAD.w + 20, 34, DEPTH + 10, HP, true, t); cube(hx - 24 + 6 * t, hy + 2, HEAD.w + 48, 10, DEPTH + 24, HP, true, t);
@@ -3784,10 +3785,10 @@ function tinted2(img, col) {
   return tintCache[key] = c;
 }
 let chars = { owned: ['bob'], on: 'bob' }; try { chars = Object.assign(chars, JSON.parse(localStorage.getItem('bob-chars') || '{}')); } catch (e) {}
-const CHARS = { bob: { name: 'Bob', outfit: 'gruen', desc: 'Der Original-Bob' }, jeff: { name: 'Jeff', outfit: 'jeff', desc: 'Bobs Sohn' }, boris: { name: 'Boris', outfit: 'boris', desc: 'Ein Pinguin' }, klassik: { name: 'Klassik-Bob', outfit: 'klassik', desc: 'Bob mit Armen und Beinen' } };
+const CHARS = { bob: { name: 'Bob', outfit: 'gruen', desc: 'Der Original-Bob' }, jeff: { name: 'Jeff', outfit: 'jeff', desc: 'Bobs Sohn' }, boris: { name: 'Boris', outfit: 'boris', desc: 'Ein Pinguin' }, klassik: { name: 'Klassik-Bob', outfit: 'klassik', desc: 'Bob mit Armen und Beinen' }, bigfoot: { name: 'Bigfoot', outfit: 'bigfoot', desc: 'Der legendäre Waldmensch – auf einem Wildkamera-Foto entdeckt' } };
 function saveChars() { try { localStorage.setItem('bob-chars', JSON.stringify(chars)); } catch (e) {} }
 function wearKey(id) { return id === 'bob' ? 'bob-kleidung' : 'bob-kleidung-' + id; }
-function outfitChar(k) { return /^jeff/.test(k) ? 'jeff' : /^boris/.test(k) ? 'boris' : /^(klassik|daemon)/.test(k) ? 'klassik' : 'bob'; }
+function outfitChar(k) { return /^jeff/.test(k) ? 'jeff' : /^boris/.test(k) ? 'boris' : /^(klassik|daemon)/.test(k) ? 'klassik' : /^bigfoot/.test(k) ? 'bigfoot' : 'bob'; }
 function loadWear(id) { const o = CHARS[id].outfit; try { const w = JSON.parse(localStorage.getItem(wearKey(id)) || 'null'); if (w && w.owned) { w.owned = w.owned.filter(k => outfitChar(k) === id && OUTFITS[k]); if (!w.owned.includes(o)) w.owned.unshift(o); if (!OUTFITS[w.on] || outfitChar(w.on) !== id && !/^mmo_|^apo_/.test(w.on)) w.on = o; return w; } } catch (e) {} return { owned: [o], on: o, acc: {}, accOwned: [] }; }
 let wear = loadWear(CHARS[chars.on] ? chars.on : (chars.on = 'bob'));
 function saveWear() { try { localStorage.setItem(wearKey(chars.on), JSON.stringify(wear)); } catch (e) {} }
@@ -4019,7 +4020,7 @@ function kasse() { return (ROOMS[cur].objs || []).find(o => o.type === 'kasse');
 const JOB_SPOTS = { polizei: ['wache', 'theke'], anwalt: ['gerichtssaal', 'gtisch'], richter: ['gerichtssaal', 'richterbank'] };
 function nearRevier() { if (!(job && JOB_SPOTS[job.id] && onShift() && !fade.dir)) return null; const [rm, ty] = JOB_SPOTS[job.id]; if (cur !== rm) return null; const o = (ROOMS[rm].objs || []).find(o => o.type === ty && (ty !== 'gtisch' || o.vert)); return o && Math.abs(bob.x - (o.x + o.w / 2)) < 280 && Math.abs(bob.y - o.base) < 180 ? o : null; }
 function nearKasse() { const k = kasse(); return job && job.id === 'kasse' && onShift() && k && !fade.dir && Math.abs(bob.x - (k.x + k.w / 2)) < 260 && Math.abs(bob.y - k.base) < 170; }
-function canInteract() { return !web.open && !kal.open && !(apo.on && AP.act) && !tres.on && !chase.on && !stz.on && !menu.open && !wr.open && !phone.open && !shopCat.open && !wk.on && !race.on && !dn.on && !dm.on && !kz.on && !bp.on && !si.on && !sleepFx && !pp.open && !bag.open && (nearStop() || nearDinerDoor() || !!nearScpSign() || nearDkBuy() || nearO5() || nearGuest() || nearOven() || nearPrep() || nearWWDoor() || nearWWHost() || nearPT() || nearHaendler() || nearSchrank() || nearBox() || nearKasse() || nearPakete() || nearSchalter() || nearBett() || nearPet() || nearFurn('topf') || nearFurn('herd') || nearFurn('napf') || nearMuell() || nearFurn('trophaeenregal') || nearGulli() || nearLeiter() || nearSchatz() || nearStand() || nearNpc() || nearDrop() || nearRaub() || nearGuard() || nearPritsche() || nearWerkbank() || nearTerminal() || nearLoot() || nearTakedown() || nearDropBox() || nearHausDoor() || !!AP.inside || apoFloorSleep() || nearFurn('gamingtisch') || nearPkg() || nearHundehaus() || nearRevier() || nearKalender() || nearBotaniker() || nearAussenBot() || nearTeich() || nearFischer() || nearMitbewohner() || nearErz() || !!nearOre() || nearZM() || nearBB() || nearGear() || nearAtm() || !!nearKiste() || !!nearCharBox() || !!mmoNear()); }
+function canInteract() { return !web.open && !kal.open && !(apo.on && AP.act) && !tres.on && !chase.on && !stz.on && !menu.open && !wr.open && !phone.open && !shopCat.open && !wk.on && !race.on && !dn.on && !dm.on && !kz.on && !bp.on && !si.on && !pv.on && !sleepFx && !pp.open && !bag.open && (nearStop() || nearDinerDoor() || !!nearScpSign() || nearDkBuy() || nearO5() || !!nearBfCam() || nearGuest() || nearOven() || nearPrep() || nearWWDoor() || nearWWHost() || nearPT() || nearHaendler() || nearSchrank() || nearBox() || nearKasse() || nearPakete() || nearSchalter() || nearBett() || nearPet() || nearFurn('topf') || nearFurn('herd') || nearFurn('napf') || nearMuell() || nearFurn('trophaeenregal') || nearGulli() || nearLeiter() || nearSchatz() || nearStand() || nearNpc() || nearDrop() || nearRaub() || nearGuard() || nearPritsche() || nearWerkbank() || nearTerminal() || nearLoot() || nearTakedown() || nearDropBox() || nearHausDoor() || !!AP.inside || apoFloorSleep() || nearFurn('gamingtisch') || nearPkg() || nearHundehaus() || nearRevier() || nearKalender() || nearBotaniker() || nearAussenBot() || nearTeich() || nearFischer() || nearMitbewohner() || nearErz() || !!nearOre() || nearZM() || nearBB() || nearGear() || nearAtm() || !!nearKiste() || !!nearCharBox() || !!mmoNear()); }
 
 // ---------- Kleiderschrank ----------
 const wr = { open: false, scroll: 0, sel: 0, just: false };
@@ -4281,6 +4282,7 @@ function openMenu() {
   if (nearDinerDoor()) { go('diner', [-290, FLOOR + 130]); return; }
   if (nearScpSign()) { scpInfo(nearScpSign()); return; }
   if (nearDkBuy()) { dkMenu(); return; }
+  if (nearBfCam()) { bfOpen(); return; }
   if (nearO5()) { o5Menu(); return; }
   if (nearGuest()) { pzServe(); return; }
   if (nearOven()) { pzOven(); return; }
@@ -4428,6 +4430,7 @@ function interactTarget() {
   if (nearDinerDoor()) return { x: DN.x, y: DN.y - 330, label: 'Ins Diner' };
   if (nearScpSign()) return { x: bob.x, y: FLOOR - 300, label: 'Info: SCP-' + nearScpSign() };
   if (nearDkBuy()) return { x: 1850, y: FLOOR - 260, label: 'D-Klassen kaufen' };
+  if (nearBfCam()) return { x: bfS.cam.x, y: bfS.cam.y - 200, label: 'Wildkamera ansehen' };
   if (nearO5()) return { x: 2150, y: FLOOR - 260, label: 'O5-Rat' };
   if (nearGuest()) return { x: DN_TABLES[nearGuest().tb].x, y: DN_TABLES[nearGuest().tb].y - 360, label: pz.carry ? 'Pizza servieren' : 'Bestellung: ' + PZ_TYPES[nearGuest().want].name };
   if (nearOven()) return { x: PZ_OVEN.x, y: PZ_OVEN.y - 400, label: !pz.oven ? (pz.carry && pz.carry.st === 'roh' ? 'In den Ofen' : 'Ofen') : pz.oven.t >= PZ_BAKE ? 'Pizza rausholen' : 'Backt …' };
@@ -4729,6 +4732,7 @@ cv.addEventListener('pointerdown', e => { if (e.button === 2) return; const [x, 
   if (kz.on) { kzDown(x, y); return; }
   if (bp.on) { bpDown(x, y); return; }
   if (si.on) { siDown(x, y); return; }
+  if (pv.on) { pvDown(x, y); return; }
   if (smDown(x, y)) return;
   if (race.on) { raceDown(x, y); return; }
   if (dinerBtnClick(x, y)) return;
@@ -5637,6 +5641,8 @@ const ADMIN = {
   ],
   neu: [
     ['Alle bobnet-Upgrades', '#ff3ad6', () => { for (let r = 0; r < 4; r++) for (const it of WEB_ITEMS) if (it.once && (!it.needs || lief[it.needs]) && (!it.needs2 || lief[it.needs2])) lief[it.id] = true; saveLief(); gartenSetup(); }],
+    ['Bigfoot freischalten', '#5a3a24', () => { if (!chars.owned.includes('bigfoot')) chars.owned.push('bigfoot'); saveChars(); }],
+    ['Wildkamera mit Bigfoot', '#4a5a32', () => { bfS.cam = null; bfS.next = 0; bfNewCam(); if (bfS.cam) { bfS.cam.photos[3].k = 'bigfoot'; saveBf(); tpTo('wildnis', [bfS.cam.x + 120, bfS.cam.y + 60])(); } }],
     ['Klassik-Bob freischalten', '#12d82a', () => { if (!chars.owned.includes('klassik')) chars.owned.push('klassik'); saveChars(); }],
     ['Boris freischalten', '#ff9a1a', () => { if (!chars.owned.includes('boris')) chars.owned.push('boris'); saveChars(); passes.boris.bought = true; savePasses(); }],
     ['Boris-Pass +1000 XP', '#ffb84a', () => { passes.boris.bought = true; passes.boris.xp += 1000; savePasses(); }],
@@ -5747,7 +5753,7 @@ const APPS = [
   { id: 'einst', name: 'Optionen', col: '#4b5563' },
 ];
 setTimeout(() => { if (dw.access && !APPS.some(a => a.id === 'darkweb')) APPS.push({ id: 'darkweb', name: 'Darkweb', col: '#0b0f0c' }); });
-function canPhone() { return !fish.on && !vs.open && !kb.open && !web.open && !kal.open && !tres.on && !chase.on && !stz.on && !build.on && !wr.open && !menu.open && !bus && !fade.dir && !shopCat.open && !wk.on && !race.on && !dn.on && !dm.on && !kz.on && !bp.on && !si.on && !sleepFx && !pp.open && !bag.open; }
+function canPhone() { return !fish.on && !vs.open && !kb.open && !web.open && !kal.open && !tres.on && !chase.on && !stz.on && !build.on && !wr.open && !menu.open && !bus && !fade.dir && !shopCat.open && !wk.on && !race.on && !dn.on && !dm.on && !kz.on && !bp.on && !si.on && !pv.on && !sleepFx && !pp.open && !bag.open; }
 function togglePhone(on) { if (mmo.on && (on ?? !phone.open)) { phone.open = false; if (!MM.link) mmoMainMenu(); return; } phone.open = on ?? !phone.open; phone.app = null; if (phone.open) resetLock(); keys.clear(); joy.on = false; }
 function appRect(i) { const s = phoneScreen(), cols = 3, cw = (s.w - 40) / cols; return { x: s.x + 20 + (i % cols) * cw + (cw - 92) / 2, y: s.y + 230 + Math.floor(i / cols) * 140, w: 92, h: 92 }; }
 function openApp(id) {
@@ -7876,6 +7882,105 @@ function drawDkFloor(R) { const t = performance.now() / 1000;
 function dkWalkers(list) { const t = performance.now() / 1000; for (const w of dkWalk) { w.t += 1 / 60; } while (dkWalk.length && dkWalk[0].t > 9) dkWalk.shift();
   dkWalk.forEach((w, i) => { const x = 700 + w.t * 180 - i * 40, y = FLOOR + 120 + (i % 2) * 60; if (x > 2300) return; const k = BASE_W / BODY.w * scaleAt(y) * 0.9;
     list.push({ y, f: () => { drawBobFig(x, y, k, 0.7, Math.abs(Math.sin(t * 8)) * 5, 1, 'dklasse', true); drawBobFig(x - 110, y + 4, k, 0.7, Math.abs(Math.sin(t * 8 + 1)) * 5, 1, 'scp_wache', true); } }); }); }
+// ---------- Bigfoot: seltene Sichtungen nachts im Wald + Wildkamera ----------
+const bfS = { cam: null, next: 0, found: false, cams: 0 }; try { Object.assign(bfS, JSON.parse(localStorage.getItem('bob-bigfoot') || '{}')); } catch (e) {}
+function saveBf() { try { localStorage.setItem('bob-bigfoot', JSON.stringify(bfS)); } catch (e) {} }
+const BF_KINDS = ['leer', 'reh', 'fuchs', 'eule', 'hase', 'wildschwein', 'waschbaer', 'motte', 'eichhoernchen', 'leer'];
+function bfNight() { const m = gMin(); return m < 330 || m >= 1290; }
+function bfTreeNear(x0, x1, y0, y1, rnd) { const L = []; for (let cy = Math.floor(y0 / 210); cy <= Math.floor(y1 / 210); cy++) for (let cx = Math.floor(x0 / 210); cx <= Math.floor(x1 / 210); cx++) { const it = wSmall(cx, cy); if (it && (it.k === 'baum' || it.k === 'tanne') && wBiome(it.x, it.y) === 'wald') L.push(it); } return L.length ? L[Math.floor(rnd() * L.length)] : null; }
+function bfNewCam() { let sd = (gDay() * 7919 + 13) % 2147483647 || 1; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  for (let tries = 0; tries < 30; tries++) { const cx = -5600 + r() * 6400, cy = -2200 + r() * 4400, tr = bfTreeNear(cx - 300, cx + 300, cy - 300, cy + 300, r); if (!tr) continue;
+    const photos = BF_KINDS.slice().sort(() => r() - 0.5).map((k, i) => ({ k, h: Math.floor(r() * 5), m: Math.floor(r() * 60), sd: Math.floor(r() * 1e6) }));
+    if (r() < 0.12) photos[Math.floor(r() * 10)].k = 'bigfoot';
+    bfS.cam = { x: tr.x + (tr.f || 1) * 34 * tr.s, y: tr.y + 2, s: tr.s, day: gDay(), photos, seen: false }; bfS.cams++; saveBf(); return; } }
+let bfLast = performance.now(), bfAcc = 0; const bfGl = { on: false };
+function bfTick() { const now = performance.now(), dt = Math.min(1, (now - bfLast) / 1000); bfLast = now;
+  if (bfS.cam && (gDay() > bfS.cam.day + 1 || (bfS.cam.seen && gDay() > bfS.cam.day))) { bfS.cam = null; bfS.next = gDay() + 1 + Math.floor(Math.random() * 2); saveBf(); }
+  if (!bfS.cam && gDay() >= bfS.next && cur !== 'wildnis') bfNewCam();
+  if (bfGl.on) { bfGl.t += dt; if (bfGl.t > 1.8) bfGl.on = false; }
+  if (cur !== 'wildnis' || !bfNight()) return; bfAcc += dt; if (bfAcc < 20) return; bfAcc = 0; if (bfGl.on || Math.random() > 0.015) return;
+  const vw = SVW / camZv, tr = bfTreeNear(camLeft + 150, camLeft + vw - 150, camTop + 200, camTop + H / camZv - 50, Math.random); if (!tr || wBiome(bob.x, bob.y) !== 'wald') return;
+  Object.assign(bfGl, { on: true, t: 0, tr, dir: Math.random() < 0.5 ? -1 : 1 }); }
+function drawBfFoot(x, y, s, dir, a) { g.save(); g.translate(x, y); g.scale(s * dir, s); g.globalAlpha = a; g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = LINE;
+  g.fillStyle = '#4a3020'; g.beginPath(); g.moveTo(-30, -150); g.lineTo(-34, -40); g.lineTo(-20, 0); g.lineTo(26, 0); g.lineTo(20, -60); g.lineTo(24, -150); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#5a3a24'; for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(-34, -40 - i * 22); g.lineTo(-46, -50 - i * 22); g.lineTo(-32, -58 - i * 22); g.fill(); }
+  g.fillStyle = '#3a2418'; g.beginPath(); g.moveTo(-26, -14); g.quadraticCurveTo(-20, -30, 20, -28); g.quadraticCurveTo(80, -26, 92, -8); g.quadraticCurveTo(94, 4, 80, 6); g.lineTo(-24, 6); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#2a1a10'; for (let i = 0; i < 5; i++) { g.beginPath(); g.ellipse(62 + i * 7, -4 + Math.abs(i - 2) * 2, 7, 6, 0, 0, 7); g.fill(); g.stroke(); }
+  g.restore(); }
+function bfGlimpseList(list) { if (!bfGl.on) return; const tr = bfGl.tr, p = bfGl.t / 1.8, out = p < 0.25 ? p / 0.25 : p > 0.7 ? Math.max(0, 1 - (p - 0.7) / 0.3) : 1;
+  list.push({ y: tr.y - 3, f: () => drawBfFoot(tr.x + bfGl.dir * (10 + 60 * out) * tr.s, tr.y - 2, 0.55 * tr.s, bfGl.dir, Math.min(1, out * 1.5)) }); }
+function drawBfCam() { const c = bfS.cam; if (!c) return; const t = performance.now() / 1000; g.save(); g.translate(c.x, c.y - 80 * c.s); g.scale(c.s, c.s); g.lineWidth = 4; g.strokeStyle = LINE;
+  g.fillStyle = '#222'; g.fillRect(-36, -6, 72, 10); g.fillStyle = '#4a5a32'; g.beginPath(); g.roundRect(-26, -40, 52, 70, 8); g.fill(); g.stroke();
+  g.fillStyle = '#3a4426'; for (const [a, b] of [[-18, -30], [6, -12], [-10, 10]]) { g.beginPath(); g.ellipse(a, b, 10, 6, 0.5, 0, 7); g.fill(); }
+  g.fillStyle = '#111'; g.beginPath(); g.arc(0, -14, 12, 0, 7); g.fill(); g.stroke(); g.fillStyle = 'rgba(120,180,255,.5)'; g.beginPath(); g.arc(-3, -17, 4, 0, 7); g.fill();
+  g.fillStyle = Math.sin(t * 4) > 0.3 ? '#ff2a2a' : '#5a1010'; g.beginPath(); g.arc(14, 16, 4, 0, 7); g.fill(); g.restore(); }
+function nearBfCam() { const c = bfS.cam; return c && cur === 'wildnis' && !fade.dir && Math.hypot(bob.x - c.x, (bob.y - c.y) * 1.3) < 170; }
+// Fotos ansehen
+const pv = { on: false, sel: -1, t0: 0 };
+function bfOpen() { pv.on = true; pv.sel = -1; pv.t0 = performance.now(); keys.clear(); joy.on = false; if (bfS.cam) { bfS.cam.seen = true; saveBf(); } }
+function bfUnlock() { if (bfS.found) return; bfS.found = true; saveBf(); if (!chars.owned.includes('bigfoot')) { chars.owned.push('bigfoot'); saveChars(); }
+  achPops.push({ a: { name: 'Bigfoot ist echt!', money: 0, troph: null, outfit: 'Neuer Charakter: Bigfoot' }, t: 6, extra: 'Im Kleiderschrank unter Charaktere' }); DSFX.ding(); }
+function pvGeo() { const cx = (XL + XR) / 2, w = Math.min(VW - 80, 1100); return { cx, x0: cx - w / 2, w, tw: (w - 60 - 4 * 20) / 5, th: 0 }; }
+function pvDown(x, y) { const G = pvGeo(); if (Math.hypot(x - (G.x0 + G.w - 10), y - 30) < 34) { pv.on = false; return; }
+  if (pv.sel >= 0) { if (x < G.cx - 300 && pv.sel > 0) pv.sel--; else if (x > G.cx + 300 && pv.sel < 9) pv.sel++; else pv.sel = -1; if (pv.sel >= 0) bfCheck(); return; }
+  const tw = G.tw, th = tw * 0.62; for (let i = 0; i < 10; i++) { const tx = G.x0 + 30 + (i % 5) * (tw + 20), ty = 170 + Math.floor(i / 5) * (th + 70); if (x > tx && x < tx + tw && y > ty && y < ty + th) { pv.sel = i; bfCheck(); return; } } }
+function bfCheck() { const c = bfS.cam; if (c && c.photos[pv.sel] && c.photos[pv.sel].k === 'bigfoot') bfUnlock(); }
+addEventListener('keydown', e => { if (!pv.on) return; const c = e.code; if (c === 'Escape' || (c === 'KeyE' && performance.now() - pv.t0 > 250)) { if (pv.sel >= 0 && c !== 'KeyE') pv.sel = -1; else pv.on = false; }
+  else if (c === 'ArrowRight' || c === 'KeyD') { pv.sel = Math.min(9, pv.sel + 1); bfCheck(); } else if (c === 'ArrowLeft' || c === 'KeyA') { pv.sel = Math.max(0, pv.sel - 1); bfCheck(); } else if (c === 'Enter' || c === 'Space') { if (pv.sel < 0) { pv.sel = 0; bfCheck(); } else pv.sel = -1; }
+  e.preventDefault(); e.stopImmediatePropagation(); }, true);
+function bfPhoto(P, x, y, w, h) { let sd = P.sd + 1; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647; let s = w / 400;
+  g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+  const bg = g.createLinearGradient(0, y, 0, y + h); bg.addColorStop(0, '#08140c'); bg.addColorStop(1, '#1c3420'); g.fillStyle = bg; g.fillRect(x, y, w, h);
+  for (let i = 0; i < 7; i++) { const tx = x + r() * w, tw2 = (8 + r() * 22) * s; g.fillStyle = `rgba(110,150,110,${0.15 + r() * 0.25})`; g.fillRect(tx, y, tw2, h * (0.7 + r() * 0.3)); }
+  g.fillStyle = 'rgba(130,170,120,.25)'; g.beginPath(); g.ellipse(x + w / 2, y + h * 1.02, w * 0.7, h * 0.3, 0, 0, 7); g.fill();
+  const IR = 'rgba(215,255,215,.85)', gx = x + w * (0.3 + r() * 0.4), gy = y + h * 0.88, eye = (ex, ey, rr) => { g.fillStyle = '#fff'; g.beginPath(); g.arc(ex, ey, rr * s, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.3)'; g.beginPath(); g.arc(ex, ey, rr * 3 * s, 0, 7); g.fill(); };
+  g.fillStyle = IR; const k = P.k;
+  if (k === 'reh') { g.beginPath(); g.ellipse(gx, gy - 70 * s, 55 * s, 26 * s, 0, 0, 7); g.fill(); for (const lx of [-40, -28, 30, 42]) g.fillRect(gx + lx * s, gy - 60 * s, 6 * s, 60 * s); g.beginPath(); g.moveTo(gx + 40 * s, gy - 80 * s); g.lineTo(gx + 64 * s, gy - 130 * s); g.lineTo(gx + 76 * s, gy - 124 * s); g.lineTo(gx + 56 * s, gy - 72 * s); g.fill(); g.beginPath(); g.ellipse(gx + 74 * s, gy - 132 * s, 14 * s, 9 * s, 0.3, 0, 7); g.fill(); eye(gx + 78 * s, gy - 134 * s, 3); }
+  else if (k === 'fuchs') { g.beginPath(); g.ellipse(gx, gy - 30 * s, 34 * s, 15 * s, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(gx - 50 * s, gy - 30 * s, 26 * s, 9 * s, -0.3, 0, 7); g.fill(); g.beginPath(); g.moveTo(gx + 26 * s, gy - 40 * s); g.lineTo(gx + 54 * s, gy - 46 * s); g.lineTo(gx + 34 * s, gy - 62 * s); g.fill(); eye(gx + 40 * s, gy - 48 * s, 2.5); eye(gx + 46 * s, gy - 48 * s, 2.5); }
+  else if (k === 'eule') { g.fillStyle = 'rgba(110,150,110,.6)'; g.fillRect(x, y + h * 0.4, w, 8 * s); g.fillStyle = IR; g.beginPath(); g.ellipse(gx, y + h * 0.4 - 34 * s, 22 * s, 32 * s, 0, 0, 7); g.fill(); eye(gx - 8 * s, y + h * 0.4 - 46 * s, 4); eye(gx + 8 * s, y + h * 0.4 - 46 * s, 4); }
+  else if (k === 'hase') { g.beginPath(); g.ellipse(gx, gy - 18 * s, 22 * s, 16 * s, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(gx + 16 * s, gy - 32 * s, 9 * s, 8 * s, 0, 0, 7); g.fill(); g.fillRect(gx + 14 * s, gy - 58 * s, 4 * s, 24 * s); g.fillRect(gx + 20 * s, gy - 56 * s, 4 * s, 22 * s); eye(gx + 20 * s, gy - 34 * s, 2); }
+  else if (k === 'wildschwein') { g.beginPath(); g.ellipse(gx, gy - 40 * s, 60 * s, 32 * s, 0, 0, 7); g.fill(); for (const lx of [-34, -18, 20, 36]) g.fillRect(gx + lx * s, gy - 20 * s, 8 * s, 20 * s); g.beginPath(); g.ellipse(gx + 62 * s, gy - 36 * s, 20 * s, 16 * s, 0, 0, 7); g.fill(); eye(gx + 66 * s, gy - 44 * s, 2.5); }
+  else if (k === 'waschbaer') { g.beginPath(); g.ellipse(gx, gy - 22 * s, 30 * s, 18 * s, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(gx + 30 * s, gy - 32 * s, 13 * s, 11 * s, 0, 0, 7); g.fill(); eye(gx + 26 * s, gy - 34 * s, 2.5); eye(gx + 36 * s, gy - 34 * s, 2.5); }
+  else if (k === 'eichhoernchen') { const ty = y + h * (0.3 + r() * 0.3); g.beginPath(); g.ellipse(gx, ty, 12 * s, 18 * s, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(gx - 14 * s, ty - 10 * s, 9 * s, 20 * s, -0.4, 0, 7); g.fill(); eye(gx + 4 * s, ty - 14 * s, 2); }
+  else if (k === 'motte') { g.fillStyle = 'rgba(230,255,230,.45)'; g.beginPath(); g.ellipse(x + w * 0.6, y + h * 0.4, 90 * s, 60 * s, 0.4, 0, 7); g.fill(); g.fillStyle = 'rgba(230,255,230,.25)'; g.beginPath(); g.ellipse(x + w * 0.4, y + h * 0.45, 100 * s, 66 * s, -0.3, 0, 7); g.fill(); }
+  else if (k === 'bigfoot') { const s0 = s; s = s0 * 0.62; const bx = x + w * 0.66, by = y + h * 0.8; g.save(); for (let b = 0; b < 3; b++) { g.globalAlpha = b ? 0.18 : 0.5; const o = b * 3 * s; g.fillStyle = 'rgba(200,240,200,1)';
+      g.beginPath(); g.moveTo(bx - 30 * s + o, by - 150 * s); g.quadraticCurveTo(bx - 40 * s + o, by - 200 * s, bx - 8 * s + o, by - 205 * s); g.quadraticCurveTo(bx + 30 * s + o, by - 200 * s, bx + 26 * s + o, by - 150 * s); g.lineTo(bx + 34 * s + o, by - 70 * s); g.lineTo(bx + 46 * s + o, by); g.lineTo(bx + 20 * s + o, by); g.lineTo(bx + 6 * s + o, by - 60 * s); g.lineTo(bx - 14 * s + o, by - 4 * s); g.lineTo(bx - 40 * s + o, by - 8 * s); g.lineTo(bx - 26 * s + o, by - 80 * s); g.closePath(); g.fill();
+      g.beginPath(); g.ellipse(bx - 4 * s + o, by - 220 * s, 16 * s, 20 * s, 0, 0, 7); g.fill(); g.lineWidth = 12 * s; g.strokeStyle = 'rgba(200,240,200,1)'; g.beginPath(); g.moveTo(bx - 28 * s + o, by - 150 * s); g.quadraticCurveTo(bx - 60 * s + o, by - 110 * s, bx - 52 * s + o, by - 80 * s); g.moveTo(bx + 24 * s + o, by - 150 * s); g.quadraticCurveTo(bx + 50 * s + o, by - 120 * s, bx + 60 * s + o, by - 96 * s); g.stroke(); } g.restore(); eye(bx - 2 * s, by - 224 * s, 1.5); g.fillStyle = 'rgba(70,100,70,.95)'; g.fillRect(bx - 50 * s, y, 26 * s, h); s = s0; }
+  for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(200,255,200,${r() * 0.12})`; g.fillRect(x + r() * w, y + r() * h, 2 * s, 2 * s); }
+  g.fillStyle = 'rgba(0,0,0,.25)'; for (let yy = y; yy < y + h; yy += 3 * s) g.fillRect(x, yy, w, 1);
+  g.fillStyle = '#e8ffe8'; g.font = '700 ' + Math.max(9, 13 * s) + 'px monospace'; g.textAlign = 'left'; g.textBaseline = 'bottom'; g.fillText('WILDCAM-' + String(bfS.cams % 100).padStart(2, '0') + '  0' + P.h + ':' + String(P.m).padStart(2, '0') + '  9°C  IR', x + 8 * s, y + h - 6 * s);
+  g.restore(); }
+function drawBfPhotos() { if (!pv.on) return; const c = bfS.cam, G = pvGeo(); g.save(); g.fillStyle = 'rgba(8,10,8,.9)'; g.fillRect(XL, 0, VW, H); g.lineJoin = 'round';
+  g.fillStyle = '#2a3020'; g.strokeStyle = '#111'; g.lineWidth = 6; g.beginPath(); g.roundRect(G.x0, 40, G.w, H - 80, 14); g.fill(); g.stroke();
+  g.fillStyle = '#e8d28a'; g.font = '900 34px system-ui'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('Wildkamera – 10 Fotos', G.x0 + 30, 90); g.fillStyle = '#c8d0b8'; g.font = '700 18px system-ui'; g.fillText('Klick auf ein Foto zum Vergrößern · Pfeile blättern · Esc zurück', G.x0 + 30, 126);
+  g.fillStyle = '#e0302a'; g.beginPath(); g.arc(G.x0 + G.w - 10, 30, 28, 0, 7); g.fill(); g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 6; g.beginPath(); g.moveTo(G.x0 + G.w - 21, 19); g.lineTo(G.x0 + G.w + 1, 41); g.moveTo(G.x0 + G.w + 1, 19); g.lineTo(G.x0 + G.w - 21, 41); g.stroke();
+  if (!c) { g.restore(); return; } const tw = G.tw, th = tw * 0.62;
+  if (pv.sel < 0) c.photos.forEach((P, i) => { const tx = G.x0 + 30 + (i % 5) * (tw + 20), ty = 170 + Math.floor(i / 5) * (th + 70); g.fillStyle = '#f4f4f0'; g.fillRect(tx - 6, ty - 6, tw + 12, th + 34); bfPhoto(P, tx, ty, tw, th); g.fillStyle = '#333'; g.font = '700 14px system-ui'; g.textAlign = 'center'; g.fillText('Foto ' + (i + 1), tx + tw / 2, ty + th + 15); });
+  else { const P = c.photos[pv.sel], w = Math.min(G.w - 200, 840), h = w * 0.62, x = G.cx - w / 2, y = 150; g.fillStyle = '#f4f4f0'; g.fillRect(x - 10, y - 10, w + 20, h + 50); bfPhoto(P, x, y, w, h);
+    g.fillStyle = '#333'; g.font = '800 20px system-ui'; g.textAlign = 'center'; g.fillText('Foto ' + (pv.sel + 1) + ' / 10', G.cx, y + h + 22);
+    g.fillStyle = '#e8d28a'; g.font = '900 60px system-ui'; if (pv.sel > 0) g.fillText('‹', x - 60, y + h / 2); if (pv.sel < 9) g.fillText('›', x + w + 60, y + h / 2);
+    if (P.k === 'bigfoot') { g.fillStyle = '#ffd23a'; g.font = '900 34px system-ui'; g.fillText('IST DAS … BIGFOOT?!', G.cx, H - 70); } }
+  g.restore(); }
+// Bigfoot-Charakter (eigenes Modell)
+function drawBigfoot(t, k) { const now = performance.now() / 1000, mv = typeof figMoving !== 'undefined' && figMoving, sw = mv ? Math.sin(now * 8) : Math.sin(now * 1.6) * 0.15, o = t * 22;
+  g.scale(1.05, 1.05); g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = '#111';
+  const fur = (pts, col) => { g.fillStyle = col; g.beginPath(); pts.forEach(([a, b], i) => i ? g.lineTo(a, b) : g.moveTo(a, b)); g.closePath(); g.fill(); g.stroke(); };
+  // Beine
+  for (const sd of [-1, 1]) { const st = sw * sd * 16; fur([[sd * 50 - 26, -140], [sd * 50 + 26, -140], [sd * 50 + 30 + st, -16], [sd * 50 + 44 + st, 0], [sd * 50 - 30 + st, 0], [sd * 50 - 26 + st, -16]], sd < 0 ? '#4a3020' : '#5a3a26'); g.fillStyle = '#2a1a10'; g.beginPath(); g.ellipse(sd * 50 + 6 + st + o * 0.3, -6, 40, 10, 0, 0, 7); g.fill(); }
+  // Arm hinten
+  const arm = (sd, col) => { const a = sw * sd * -0.35; g.save(); g.translate(sd * 112, -300); g.rotate(a); fur([[-24, 0], [24, 0], [30, 150], [34, 196], [-6, 206], [-30, 150]], col); g.fillStyle = '#3a2418'; g.beginPath(); g.ellipse(14, 200, 22, 16, 0, 0, 7); g.fill(); g.stroke(); g.restore(); };
+  arm(t > 0 ? -1 : 1, '#3e2818');
+  // Körper
+  const body = [[-120, -320], [-80, -350], [80, -350], [120, -320], [118, -140], [100, -120], [-100, -120], [-118, -140]]; fur(body, '#5a3a24');
+  g.fillStyle = '#6e4a2e'; for (let i = 0; i < 9; i++) { const xx = -96 + (i % 3) * 80 + (i > 5 ? 20 : 0), yy = -300 + Math.floor(i / 3) * 56; g.beginPath(); g.moveTo(xx, yy); g.lineTo(xx + 14, yy + 26); g.lineTo(xx - 10, yy + 22); g.fill(); }
+  g.fillStyle = '#7a5a40'; g.beginPath(); g.ellipse(o * 0.6, -240, 62, 74, 0, 0, 7); g.fill();
+  // Kopf
+  g.save(); g.translate(o, 0); fur([[-78, -350], [-84, -420], [-60, -470], [0, -492], [60, -470], [84, -420], [78, -350]], '#5a3a24');
+  g.fillStyle = '#8a6a4e'; g.beginPath(); g.moveTo(-50, -440); g.quadraticCurveTo(0, -460, 50, -440); g.lineTo(46, -372); g.quadraticCurveTo(0, -350, -46, -372); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#3a2418'; g.beginPath(); g.moveTo(-50, -444); g.quadraticCurveTo(0, -462, 50, -444); g.lineTo(48, -430); g.quadraticCurveTo(0, -446, -48, -430); g.closePath(); g.fill();
+  const bl = Math.sin(now * 0.7) > 0.97; g.fillStyle = '#111'; if (bl) { g.fillRect(-32, -418, 22, 4); g.fillRect(12, -418, 22, 4); } else { g.beginPath(); g.arc(-22 + t * 6, -416, 8, 0, 7); g.arc(22 + t * 6, -416, 8, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(-19 + t * 6, -419, 3, 0, 7); g.arc(25 + t * 6, -419, 3, 0, 7); g.fill(); }
+  g.fillStyle = '#5a3a2a'; g.beginPath(); g.ellipse(t * 6, -396, 16, 10, 0, 0, 7); g.fill(); g.lineWidth = 4; g.beginPath(); g.moveTo(-22 + t * 6, -374); g.quadraticCurveTo(t * 6, -366, 22 + t * 6, -374); g.stroke(); g.restore();
+  arm(t > 0 ? 1 : -1, '#5a3a24'); }
 // Seitenknopf + Menü im Diner
 function dinerBtn() { return { x: XR - 70, y: H / 2 - 40, r: 44 }; }
 function drawDinerBtn() {
@@ -8373,6 +8478,7 @@ function wildList(list) {
   for (let cy = sy0; cy <= sy1; cy++) for (let cx = sx0; cx <= sx1; cx++) { const it = wSmall(cx, cy); if (it && it.k !== 'blumen') list.push({ y: it.y, f: () => drawWildSmallCached(it) }); }
   list.push({ y: 560, f: drawWildSchild });
   list.push({ y: WW.y, f: drawWWDoor });
+  if (bfS.cam) list.push({ y: bfS.cam.y + 1, f: drawBfCam }); bfGlimpseList(list);
 }
 function drawWildSchild() {
   if (XR < 800) return; g.save(); g.lineWidth = 4; g.strokeStyle = LINE; g.fillStyle = '#8a5a30'; g.fillRect(1394, 450, 12, 110); g.strokeRect(1394, 450, 12, 110);
@@ -10881,6 +10987,7 @@ function drawSeasonAir(dt) {
 // Große Updates
 OUTFITS.bobi.abil = ['welle'];
 const BIG_UPDATES = [
+  ['2.8', 'Bigfoot', 'Im Wald der Wildnis taucht manchmal eine Wildkamera auf – schau dir die Fotos an. Und nachts … sieht man im Wald ganz selten etwas zwischen den Bäumen.'],
   ['2.7', 'D-Klassen & O5-Rat', 'Neue D-Klassen-Etage über der Safe-Etage: D-Klassen kaufen, die Wachen bringen sie zu Tests mit deinen SCPs. Im bobnet: der O5-Rat, der alles selbst managt. Mit 500 D-Klassen gibt es das D-Klassen-Outfit.'],
   ['2.6', 'SCP-Einsätze im Wald', 'SCPs fängt man jetzt richtig ein: Mit dem Heli in den Wald, mit Waffe und 3-Mann-Team betäuben und in die Eindämmungskiste stecken.'],
   ['2.5.2', 'Grafik wie vorher', 'Die Grafik ist wieder standardmäßig auf voller Auflösung. Wer will, kann sie im Handy unter Einstellungen → Grafik trotzdem senken.'],
@@ -11692,7 +11799,7 @@ function drawItemIcon(id, x, y, s) {
 const HB = { n: 6, s: 74, gap: 10 };
 function hbRect(i) { const w = HB.n * HB.s + (HB.n - 1) * HB.gap; return { x: W / 2 - w / 2 + i * (HB.s + HB.gap), y: H - HB.s - 16, w: HB.s, h: HB.s }; }
 function hbAt(x, y) { for (let i = 0; i < HB.n; i++) { const r = hbRect(i); if (x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h) return i; } return -1; }
-function hotbarVisible() { return !web.open && !kal.open && !apo.on && !build.on && !wr.open && !shopCat.open && !wk.on && !race.on && !dn.on && !dm.on && !kz.on && !bp.on && !si.on && !sleepFx && !phone.open && !menu.open && !pp.open; }
+function hotbarVisible() { return !web.open && !kal.open && !apo.on && !build.on && !wr.open && !shopCat.open && !wk.on && !race.on && !dn.on && !dm.on && !kz.on && !bp.on && !si.on && !pv.on && !sleepFx && !phone.open && !menu.open && !pp.open; }
 function drawSlot(r, id, hl, num) {
   g.fillStyle = hl ? 'rgba(255,255,255,.95)' : 'rgba(20,24,34,.6)'; softShadow(10, 3);
   g.beginPath(); g.roundRect(r.x, r.y, r.w, r.h, 16); g.fill(); noShadow();
@@ -11739,7 +11846,7 @@ const BG = { w: 780, h: 520, cols: 6, s: 100, gap: 14 };
 function bagBox() { return { x: W / 2 - BG.w / 2, y: 40, w: BG.w, h: BG.h }; }
 function bagCell(i) { const b = bagBox(), gw = BG.cols * BG.s + (BG.cols - 1) * BG.gap; return { x: b.x + (BG.w - gw) / 2 + (i % BG.cols) * (BG.s + BG.gap), y: b.y + 130 + Math.floor(i / BG.cols) * (BG.s + BG.gap), w: BG.s, h: BG.s }; }
 function bagCellAt(x, y) { const items = bagItems(); for (let i = 0; i < items.length; i++) { const c = bagCell(i); if (x > c.x && x < c.x + c.w && y > c.y && y < c.y + c.h) return i; } return -1; }
-function canBag() { return !web.open && !kal.open && !build.on && !wr.open && !menu.open && !bus && !fade.dir && !shopCat.open && !wk.on && !race.on && !dn.on && !dm.on && !kz.on && !bp.on && !si.on && !sleepFx && !pp.open && !phone.open; }
+function canBag() { return !web.open && !kal.open && !build.on && !wr.open && !menu.open && !bus && !fade.dir && !shopCat.open && !wk.on && !race.on && !dn.on && !dm.on && !kz.on && !bp.on && !si.on && !pv.on && !sleepFx && !pp.open && !phone.open; }
 function toggleBag(on) { bag.open = on ?? !bag.open; bag.drag = null; bag.t0 = performance.now(); keys.clear(); joy.on = false; }
 function bagDown(x, y) {
   const b = bagBox();
@@ -12999,7 +13106,7 @@ function frameBody(t) {
   const d = R.door;
   if (d && !doorLock && vy < -0.3 && bob.y <= FLOOR + 44 && Math.abs(bob.x - (d.x + d.w / 2)) < d.w / 2 + 10) { if (apo.on && d.to === 'draussen') go('apo_lager', [710, 600]); else go(d.to, d.at); doorLock = true; }
 
-  tickTime(dt); fishTick(dt); mbAutoTick(); zmTick(); ptTick(); bbTick(); dinerTickT(); scpTick(); dkTick(); mineTick(dt); czTick(); czManagerTick(); serverTick(); waterTick(); lieferantTick(); botanikerTick(dt); botaniker2Tick(dt); aussenBotTick(dt); tagesLieferTick(); abilTick(dt); kryptoTick(dt); traderTick(); investorTick(); liefTick(); maidTick(dt); maidCoinTick(); autoClickTick(dt); checkJobs(); bankInterest(); dwTick(); jailTick(dt); laborTick(); apoTick(dt); mmoTick(dt); charTick(dt); bearTick(dt);
+  tickTime(dt); fishTick(dt); mbAutoTick(); zmTick(); ptTick(); bbTick(); dinerTickT(); scpTick(); dkTick(); bfTick(); mineTick(dt); czTick(); czManagerTick(); serverTick(); waterTick(); lieferantTick(); botanikerTick(dt); botaniker2Tick(dt); aussenBotTick(dt); tagesLieferTick(); abilTick(dt); kryptoTick(dt); traderTick(); investorTick(); liefTick(); maidTick(dt); maidCoinTick(); autoClickTick(dt); checkJobs(); bankInterest(); dwTick(); jailTick(dt); laborTick(); apoTick(dt); mmoTick(dt); charTick(dt); bearTick(dt);
   if (swordOn()) { for (const k of ['atk', 'swing', 'spin']) if (MM[k] > 0) MM[k] = Math.max(0, MM[k] - dt); if (!MM.atk && !MM.dash) { if (keys.has('l')) MM.face = -1; else if (keys.has('r')) MM.face = 1; }
     if (MM.dash) { MM.dash.t -= dt; const R0 = ROOMS[cur], nx = bob.x + MM.face * 1400 * dt; if (!blocked(nx, bob.y)) bob.x = Math.max((R0.wide ? R0.wide[0] : XL) + 40, Math.min((R0.wide ? R0.wide[1] : XR) - 40, nx)); MM.swing = 0.2; if (MM.dash.t <= 0) MM.dash = null; } } spawnSeeds(); if (!bob.hidden && !fade.dir && !build.on) pickups(); updateBus(dt); updatePets(dt); checkAch(dt); if (toast.t > 0) toast.t -= dt;
   updateFade(dt);
@@ -13058,7 +13165,7 @@ function frameBody(t) {
   if (bus && ROOMS[cur].stop) drawBus(bus.x);
   drawLeash(); drawPill(); }
   XL = SXL; XR = SXR; VW = SVW; g.setTransform(RS, 0, 0, RS, -XL * RS, 0);
-  drawNight(); drawWildHud(); drawJoy(); drawMenu(); drawClock(); drawAbilHud(); drawKrAlarm(); drawBuildUI(); drawWardrobe(); drawCatalog(dt); drawWeb(dt); drawKal(); drawDinerBtn(); drawWork(dt); drawRace(dt); drawDinerNight(dt); drawDinerMenu(dt); drawKitchen(dt); drawBpHud(dt); drawScpHud(); drawScpInfo(); drawHotbar(); drawBag(); drawPhone(dt); drawKeybinds(dt); drawStudio(dt); drawPetPanel(); drawJailHud(); drawApoHud(); drawMmoHud(); drawSleep(dt); drawStanze(dt); drawTresorGame(dt); drawChase(dt); drawOverlay(dt); drawDeviceAsk();
+  drawNight(); drawWildHud(); drawJoy(); drawMenu(); drawClock(); drawAbilHud(); drawKrAlarm(); drawBuildUI(); drawWardrobe(); drawCatalog(dt); drawWeb(dt); drawKal(); drawDinerBtn(); drawWork(dt); drawRace(dt); drawDinerNight(dt); drawDinerMenu(dt); drawKitchen(dt); drawBpHud(dt); drawScpHud(); drawScpInfo(); drawBfPhotos(); drawHotbar(); drawBag(); drawPhone(dt); drawKeybinds(dt); drawStudio(dt); drawPetPanel(); drawJailHud(); drawApoHud(); drawMmoHud(); drawSleep(dt); drawStanze(dt); drawTresorGame(dt); drawChase(dt); drawOverlay(dt); drawDeviceAsk();
   requestAnimationFrame(frame);
 }
 if (jailed()) { cur = 'zellen'; bob.x = 600; bob.y = 600; }
