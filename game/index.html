@@ -3270,11 +3270,11 @@ function drawDemibob(t, k) {
   for (const [fx, fy] of [[hx + hs / 2, hy + 6], [hx + 12, hy + 92], [hx + hs - 12, hy + 98], [hx + 30, hy + 10]]) { g.beginPath(); g.moveTo(fx, fy + 24); g.bezierCurveTo(fx - 10, fy + 14, fx + 10, fy + 6, fx, fy - 8 - Math.sin(now * 8 + fx) * 3); g.stroke(); }
 }
 Object.assign(OUTFITS, {
-  boxer: { name: 'Gorilla-Boxer', hp: mkPal('#2b2724', '#3b3531'), bp: mkPal('#2b2724', '#3b3531'), noFace: true, noText: true,
+  boxer: { name: 'Gorilla Max', hp: mkPal('#2b2724', '#3b3531'), bp: mkPal('#2b2724', '#3b3531'), noFace: true, noText: true,
     headFront: (x, y, w, h) => { furTufts(x, y, w, h, '#4a433e'); apeFace(x, y, w, '#2b2724', '#4b4b4b', { scar: true, brows: true }); },
     bodyFront: (x, y, w, h) => { g.fillStyle = '#4b4b4b'; g.beginPath(); g.ellipse(x + w / 2, y + h / 2 + 10, 70, 56, 0, 0, 7); g.fill(); furTufts(x, y, w, h, '#4a433e'); },
     front: (bx, by) => { glove(bx - 12, by + 30, '#e60000', false); glove(bx + BODY.w + 12, by + 30, '#e60000', true); } },
-  boxer_gruen: { name: 'Affen-Boxer', hp: mkPal('#2b2724', '#3b3531'), bp: mkPal('#2b2724', '#3b3531'), noFace: true, noText: true,
+  boxer_gruen: { name: 'Chimp Wung Shu', hp: mkPal('#2b2724', '#3b3531'), bp: mkPal('#2b2724', '#3b3531'), noFace: true, noText: true,
     headFront: (x, y, w, h) => { furTufts(x, y, w, h, '#4a433e'); apeFace(x, y, w, '#2b2724', '#e3cfae', { angry: true, blush: true, brows: true }); },
     bodyFront: (x, y, w, h) => {
       g.fillStyle = '#e3cfae'; g.beginPath(); g.ellipse(x + w / 2, y + h / 2 + 10, 70, 56, 0, 0, 7); g.fill(); furTufts(x, y, w, h, '#4a433e');
@@ -8251,9 +8251,9 @@ const BX_OPP = {
   anfaenger: { name: 'Kalle Kleinfaust', out: 'hoodie', hp: 60, dmg: 6, spd: 160, wind: 0.62, block: 0.1, cd: 1.4, prize: 5000 },
   strasse: { name: 'Straßen-Rudi', out: 'punk', hp: 90, dmg: 9, spd: 190, wind: 0.52, block: 0.2, cd: 1.15, prize: 20000 },
   profi: { name: 'Profi-Paule', out: 'gangster', hp: 120, dmg: 11, spd: 220, wind: 0.44, block: 0.3, cd: 0.95, prize: 75000 },
-  champ: { name: 'Champion Max', out: 'mantel', hp: 160, dmg: 13, spd: 240, wind: 0.38, block: 0.4, cd: 0.8, prize: 250000 },
-  affe: { name: 'Affen-Boxer', out: 'boxer_gruen', hp: 140, dmg: 12, spd: 290, wind: 0.36, block: 0.25, cd: 0.8, prize: 100000, gift: 'boxer_gruen', ape: 1 },
-  gorilla: { name: 'Gorilla-Boxer', out: 'boxer', hp: 230, dmg: 18, spd: 200, wind: 0.46, block: 0.35, cd: 1.0, prize: 300000, gift: 'boxer', ape: 1, needs: 'affe' } };
+  champ: { name: 'Champion Klaus', out: 'mantel', hp: 160, dmg: 13, spd: 240, wind: 0.38, block: 0.4, cd: 0.8, prize: 250000 },
+  affe: { name: 'Chimp Wung Shu', out: 'boxer_gruen', hp: 140, dmg: 12, spd: 290, wind: 0.36, block: 0.25, cd: 0.8, prize: 100000, gift: 'boxer_gruen', ape: 1 },
+  gorilla: { name: 'Gorilla Max', out: 'boxer', hp: 230, dmg: 18, spd: 200, wind: 0.46, block: 0.35, cd: 1.0, prize: 300000, gift: 'boxer', ape: 1, needs: 'affe' } };
 const BX_NPC = ['hoodie', 'punk', 'gangster', 'mantel', 'barkeeper', 'polizist', 'liefer', 'tierladen'];
 const BX_NAMES = ['Eisen-Egon', 'Bruno Boom', 'Hammer-Heinz', 'Flinke Fritzi', 'Kid Knock', 'Tornado Toni', 'Rocky Rolf', 'Blitz-Bert', 'Donner-Doris', 'Mo Muskel'];
 const bx = { fight: false, P: null, O: null, cfg: null, opp: null, time: 0, end: null, watch: null, in: { l: false, r: false, b: false }, msg: null, cheer: 0 };
@@ -8356,7 +8356,7 @@ function drawBoxRoom(R) { const t = performance.now() / 1000;
   g.restore();
   // Anmeldung
   g.save(); g.lineWidth = 5; g.strokeStyle = LINE; g.fillStyle = '#6a4a2a'; g.fillRect(BX_DESK - 120, FLOOR - 10, 240, 120); g.strokeRect(BX_DESK - 120, FLOOR - 10, 240, 120); g.fillStyle = '#d8262b'; g.fillRect(BX_DESK - 120, FLOOR - 10, 240, 24); g.strokeRect(BX_DESK - 120, FLOOR - 10, 240, 24);
-  g.fillStyle = '#fff'; g.beginPath(); g.roundRect(BX_DESK - 110, FLOOR - 150, 220, 110, 10); g.fill(); g.stroke(); g.fillStyle = '#d8262b'; g.font = '900 24px system-ui'; g.textAlign = 'center'; g.fillText('ANMELDUNG', BX_DESK, FLOOR - 120); g.fillStyle = '#222'; g.font = '700 16px system-ui'; g.fillText('Kämpfen & Preisgeld', BX_DESK, FLOOR - 92); g.fillText('Affen-Boxer gesichtet!', BX_DESK, FLOOR - 68); g.restore();
+  g.fillStyle = '#fff'; g.beginPath(); g.roundRect(BX_DESK - 110, FLOOR - 150, 220, 110, 10); g.fill(); g.stroke(); g.fillStyle = '#d8262b'; g.font = '900 24px system-ui'; g.textAlign = 'center'; g.fillText('ANMELDUNG', BX_DESK, FLOOR - 120); g.fillStyle = '#222'; g.font = '700 16px system-ui'; g.fillText('Kämpfen & Preisgeld', BX_DESK, FLOOR - 92); g.fillText('Gorilla Max & Wung Shu!', BX_DESK, FLOOR - 68); g.restore();
   for (const a of R.arches || []) { g.save(); g.lineWidth = 5; g.strokeStyle = LINE; g.fillStyle = '#2a2030'; g.fillRect(a.x - 90, FLOOR - 260, 180, 260); g.strokeRect(a.x - 90, FLOOR - 260, 180, 260); g.fillStyle = 'rgba(255,220,150,.4)'; g.fillRect(a.x - 76, FLOOR - 246, 152, 246); g.fillStyle = '#e8d28a'; g.beginPath(); g.roundRect(a.x - 80, FLOOR - 300, 160, 34, 8); g.fill(); g.stroke(); g.fillStyle = '#3a2814'; g.font = '900 17px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(a.label, a.x, FLOOR - 283); g.restore(); } }
 let bxDoorO = 0;
 function drawBoxOutside() { if (XR < 850 || XL > 1650) return; const x0 = 920, x1 = 1580, t = performance.now() / 1000; g.save(); g.lineWidth = 5; g.strokeStyle = LINE; g.lineJoin = 'round';
@@ -8364,7 +8364,7 @@ function drawBoxOutside() { if (XR < 850 || XL > 1650) return; const x0 = 920, x
   g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = 2; for (let y = 130; y < FLOOR; y += 22) { g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); for (let x = x0 + ((y / 22) % 2) * 30; x < x1; x += 60) { g.beginPath(); g.moveTo(x, y - 22); g.lineTo(x, y); g.stroke(); } }
   g.strokeStyle = LINE; g.lineWidth = 5; g.fillStyle = '#2a2030'; g.beginPath(); g.roundRect(x0 + 60, 124, x1 - x0 - 120, 76, 12); g.fill(); g.stroke();
   g.fillStyle = `hsl(${(t * 40) % 360},90%,60%)`; g.font = '900 46px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('🥊 BOXHALLE 🥊', (x0 + x1) / 2, 163);
-  for (const px of [x0 + 70, x1 - 190]) { g.fillStyle = '#f4ecd8'; g.fillRect(px, 230, 120, 150); g.strokeRect(px, 230, 120, 150); g.fillStyle = '#d8262b'; g.font = '900 20px system-ui'; g.fillText('HEUTE', px + 60, 256); g.fillStyle = '#222'; g.font = '800 15px system-ui'; g.fillText('AFFEN-', px + 60, 300); g.fillText('BOXER', px + 60, 320); g.fillText('vs. DU?', px + 60, 352); }
+  for (const [px, n1, n2] of [[x0 + 70, 'CHIMP', 'WUNG SHU'], [x1 - 190, 'GORILLA', 'MAX']]) { g.fillStyle = '#f4ecd8'; g.fillRect(px, 230, 120, 150); g.strokeRect(px, 230, 120, 150); g.fillStyle = '#d8262b'; g.font = '900 20px system-ui'; g.fillText('HEUTE', px + 60, 256); g.fillStyle = '#222'; g.font = '800 15px system-ui'; g.fillText(n1, px + 60, 300); g.fillText(n2, px + 60, 320); g.fillText('vs. DU?', px + 60, 352); }
   const op = Math.abs(bob.x - BX_DOOR) < 150 && bob.y < FLOOR + 200 ? 1 : 0; bxDoorO += (op - bxDoorO) * 0.15;
   g.fillStyle = '#1a1420'; g.fillRect(BX_DOOR - 75, FLOOR - 170, 150, 170); g.strokeRect(BX_DOOR - 75, FLOOR - 170, 150, 170); const dw = 70 * (1 - bxDoorO * 0.85);
   g.fillStyle = '#5a2a2a'; g.fillRect(BX_DOOR - 70, FLOOR - 165, dw, 165); g.strokeRect(BX_DOOR - 70, FLOOR - 165, dw, 165); g.fillRect(BX_DOOR + 70 - dw, FLOOR - 165, dw, 165); g.strokeRect(BX_DOOR + 70 - dw, FLOOR - 165, dw, 165); g.restore(); }
@@ -11609,7 +11609,7 @@ function drawSeasonAir(dt) {
 // Große Updates
 OUTFITS.bobi.abil = ['welle'];
 const BIG_UPDATES = [
-  ['2.13', 'Boxhalle', 'An der Wüstenstraße steht jetzt eine Boxhalle: Schau Kämpfe live an oder melde dich selbst an. Vier Gegner mit Preisgeld – und die zwei Affen-Boxer. Wer sie besiegt, bekommt ihr Outfit.'],
+  ['2.13', 'Boxhalle', 'An der Wüstenstraße steht jetzt eine Boxhalle: Schau Kämpfe live an oder melde dich selbst an. Vier Gegner mit Preisgeld – und die zwei Affen-Boxer Chimp Wung Shu und Gorilla Max. Wer sie besiegt, bekommt ihr Outfit.'],
   ['2.12.2', 'Inventar scrollen', 'Im Inventar kann man jetzt scrollen: Mausrad, Pfeiltasten, die Pfeile und der Balken rechts oder einfach mit dem Finger ziehen.'],
   ['2.12', 'Kinder im Diner', 'Jetzt kommen auch Kinder in die Pizzeria. Sie sehen nicht so weit und rufen nie selbst die Polizei – aber wenn sie eine Leiche entdecken, rennen sie zu einem Erwachsenen. Der glaubt ihnen nur zu 25 % und flieht dann. Kinder kann man mit dem Messer nicht erwischen.'],
   ['2.11.1', 'Fairer Goldhase', 'Gäste, die gerade erst reinkommen, sehen Leichen erst, wenn sie drin und nah dran sind. Ein rotes Banner warnt dich, sobald jemand eine Leiche entdeckt hat. Geflohene Gäste brauchen jetzt 15 Sekunden bis zum Anruf, die Polizei braucht dann noch 60 Sekunden – wer sich in der Kanalisation versteckt (neuer Gulli neben dem Diner), entkommt.'],
