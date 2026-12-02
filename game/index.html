@@ -5701,6 +5701,9 @@ const ADMIN = {
     ['→ Unterwelt', '#c8903e', () => { if (!mmo.on) { mmo.on = true; mmo.prevWear = wear.on; mmo.back = [cur, bob.x, bob.y]; wear.on = 'mmo_held'; } togglePhone(false); go('mmo_under', [200, 650]); }],
   ],
   neu: [
+    ['Goldhase komplett', '#d8a81a', () => { lief.diner = true; saveLief(); for (const k in GH_SPOTS) ghS.parts[k] = true; ghS.given = false; ghTake('kopf'); ghGetSauger('bekommen');
+      const pl = (id, x, y) => { const i = dinerS.furn.indexOf(id); if (i >= 0 && dinerS.fpos[i] === 'lager') dinerS.fpos[i] = { x, y }; }; pl('fgh', 700, FLOOR + 200); pl('fmach', 1200, FLOOR + 150); saveDiner(); dnTablesUpd(); tpTo('diner', [700, FLOOR + 300])(); }],
+    ['+500 Goldhase-Kills', '#3a7a2a', () => { ghS.kills += 500; saveGh(); toast = { text: 'Goldhase-Kills: ' + ghS.kills + ' – Grüner Hase freigeschaltet', t: 3 }; }],
     ['Alle bobnet-Upgrades', '#ff3ad6', () => { for (let r = 0; r < 4; r++) for (const it of WEB_ITEMS) if (it.once && (!it.needs || lief[it.needs]) && (!it.needs2 || lief[it.needs2])) lief[it.id] = true; saveLief(); gartenSetup(); }],
     ['Bigfoot freischalten', '#5a3a24', () => { if (!chars.owned.includes('bigfoot')) chars.owned.push('bigfoot'); saveChars(); }],
     ['Wildkamera mit Bigfoot', '#4a5a32', () => { bfS.cam = null; bfS.next = 0; bfNewCam(); if (bfS.cam) { bfS.cam.photos[3].k = 'bigfoot'; saveBf(); tpTo('wildnis', [bfS.cam.x + 120, bfS.cam.y + 60])(); } }],
@@ -5744,7 +5747,6 @@ const ADMIN = {
     ['Plantage', '#3f8a2a', tpTo('plantage', [200, 780])],
     ['Wilder Westen', '#c08040', tpTo('westen', [1200, 700])],
     ['Forschungszentrum', '#1f6fa8', () => { lief.garten = true; lief.gartengross = true; lief.gartenxl = true; lief.gartenmega = true; lief.forschung = true; saveLief(); fsS.sci = Math.max(fsS.sci, 12); saveFs(); gartenSetup(); tpTo('forschung', [600, 720])(); }],
-    ['Goldhase komplett', '#d8a81a', () => { for (const k in GH_SPOTS) ghS.parts[k] = true; ghS.given = false; ghTake('kopf'); ghGetSauger('bekommen'); }],
     ['Mega-Garten', '#3fa832', () => { lief.garten = true; lief.gartengross = true; lief.gartenxl = true; lief.gartenmega = true; saveLief(); gartenSetup(); tpTo('garten', [3900, 700])(); }],
     ['SCP Foundation', '#3a3e46', () => { lief.keller = true; lief.scp = true; saveLief(); gartenSetup(); tpTo('scp_safe', [0, 720])(); }],
     ['Animatronic Diner', '#e03a48', () => { lief.diner = true; saveLief(); tpTo('diner', [200, 720])(); }],
