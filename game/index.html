@@ -6923,7 +6923,7 @@ function dinerTick(dt) {
   if (pz.say) { pz.say.t -= dt; if (pz.say.t <= 0) pz.say = null; }
   const m = gMin(), open = m >= 360 && m < 1380 && !dn.on && DN_TABLES.length;
   if (open) { pz.spawnT -= dt; const free = DN_TABLES.map((_, i) => i).filter(i => !pz.guests.some(q => q.tb === i));
-    if (pz.spawnT <= 0 && free.length) { const tb = free[Math.floor(Math.random() * free.length)], keys2 = Object.keys(PZ_TYPES); pz.guests.push({ tb, x: -260, y: 720, st: 'walk', want: keys2[Math.floor(Math.random() * keys2.length)], pat: 110 + dnStats().e * 3, patMax: 110 + dnStats().e * 3, out: DN_GOUT[Math.floor(Math.random() * DN_GOUT.length)], f: 1 }); pz.spawnT = (18 + Math.random() * 22) / (1 + dnStats().a * 0.04) / ghMachBonus() / adBoost(); } }
+    if (pz.spawnT <= 0 && free.length) { const tb = free[Math.floor(Math.random() * free.length)], keys2 = Object.keys(PZ_TYPES); pz.guests.push({ tb, x: -260, y: 720, st: 'walk', want: keys2[Math.floor(Math.random() * keys2.length)], pat: 110 + dnStats().e * 3, patMax: 110 + dnStats().e * 3, out: DN_GOUT[Math.floor(Math.random() * DN_GOUT.length)], f: 1, kid: Math.random() < 0.3 }); pz.spawnT = (18 + Math.random() * 22) / (1 + dnStats().a * 0.04) / ghMachBonus() / adBoost(); } }
   for (const q of pz.guests) { const T = DN_TABLES[q.tb], tx = q.st === 'leave' ? -300 : T.x - 70, ty = q.st === 'leave' ? 720 : T.y - 18;
     if (q.st === 'walk' || q.st === 'leave') { const dx = tx - q.x, dy = ty - q.y, d = Math.hypot(dx, dy); if (d < 8) { if (q.st === 'walk') q.st = 'wait'; else q.gone = true; } else { const sp = 260 * dt; q.x += dx / d * sp; q.y += dy / d * sp; q.f = dx >= 0 ? 1 : -1; } }
     else if (q.st === 'wait') { q.pat -= dt; if (q.pat <= 0) { q.st = 'leave'; q.mood = -1; pzSay(T.x, T.y - 300, 'Zu lange gewartet!', '#c0392b'); } }
@@ -6936,7 +6936,7 @@ function drawDinerTable(T) {
 }
 function drawDinerChair(i) { const T = DN_TSLOTS[i]; fnSpr(FN_SPR_F, 11, T.x + 170, T.y + 4, 140); }
 function drawGuest(q) {
-  const T = DN_TABLES[q.tb], k = BASE_W / BODY.w * scaleAt(q.y) * 0.95, t = performance.now() / 1000, mv = q.st === 'walk' || q.st === 'leave';
+  const T = DN_TABLES[q.tb], k = BASE_W / BODY.w * scaleAt(q.y) * (q.kid ? 0.6 : 0.95), t = performance.now() / 1000, mv = q.st === 'walk' || q.st === 'leave' || q.st === 'tell' || q.st === 'back' || q.st === 'flee';
   drawBobFig(q.x, q.y, k, mv ? q.f * 0.7 : 0.25, mv ? Math.abs(Math.sin(t * 9)) * 6 : 0, 1, q.out, true);
   if (q.st === 'eat') drawPizza(T.x, T.y - 110, 0.55, { top: q.want, st: 'gut' });
   if (q.st === 'wait') { const bx = q.x, by = q.y - 360 * k; g.save(); g.lineWidth = 3; g.strokeStyle = LINE; g.fillStyle = '#fff'; g.beginPath(); g.roundRect(bx - 74, by - 70, 148, 82, 18); g.fill(); g.stroke(); g.beginPath(); g.moveTo(bx - 10, by + 12); g.lineTo(bx, by + 28); g.lineTo(bx + 10, by + 12); g.fill();
@@ -8316,7 +8316,7 @@ function ghTake(k) { ghS.parts[k] = true; saveGh(); DSFX.ding(); const n = ghCou
 let ghPend = null;
 function ghStab() { if (!ghS.in || ghSwing > 0 || !GH_ROOMS.includes(cur)) return; ghSwing = GH_STAB; dmBeep(500, 0.12, 'sawtooth', 0.03, 900);
   let best = null, bd = 200;
-  if (cur === 'diner') for (const q of pz.guests) { const d = Math.hypot(q.x - bob.x, (q.y - bob.y) * 1.6); if (d < bd) { bd = d; best = q; } }
+  if (cur === 'diner') for (const q of pz.guests) { if (q.kid) continue; const d = Math.hypot(q.x - bob.x, (q.y - bob.y) * 1.6); if (d < bd) { bd = d; best = q; } }
   if (cur === 'wueste') for (const p of ghS.flee) { const d = Math.hypot(p.x - bob.x, (p.y - bob.y) * 1.6); if (d < bd) { bd = d; best = p; } }
   if (best) { bob.turn = best.x < bob.x ? -0.6 : 0.6; ghPend = { best, room: cur }; } }
 function ghHit(best) {
@@ -8327,14 +8327,21 @@ function ghHit(best) {
 // Sichtkegel der Gäste
 function ghLook(q, t) { const mv = q.st === 'walk' || q.st === 'leave' || q.st === 'flee'; q.sd = q.sd || Math.random() * 9;
   return mv ? (q.f > 0 ? 0 : Math.PI) : Math.sin(t * 0.45 + q.sd) * 1.1; }
-function ghSees(q, b) { const dx = b.x - q.x, dy = (b.y - q.y) * 2, d = Math.hypot(dx, dy), far = q.st === 'walk' ? (q.x < -60 ? 0 : 450) : 720; if (d > far || d < 1) return d < 1 && far > 0; let a = Math.atan2(dy, dx) - q.va; a = Math.atan2(Math.sin(a), Math.cos(a)); return Math.abs(a) < 0.5; }
+function ghSees(q, b) { const dx = b.x - q.x, dy = (b.y - q.y) * 2, d = Math.hypot(dx, dy), far = q.st === 'walk' ? (q.x < -60 ? 0 : q.kid ? 250 : 450) : q.kid ? 400 : 720; if (d > far || d < 1) return d < 1 && far > 0; let a = Math.atan2(dy, dx) - q.va; a = Math.atan2(Math.sin(a), Math.cos(a)); return Math.abs(a) < 0.5; }
 function ghTick() { const now = performance.now(), dt = Math.min(0.1, (now - ghLast) / 1000); ghLast = now; const t = now / 1000;
   if (cur !== ghLastRoom) { ghLastRoom = cur; ghKanal = null; if (/^kanal\d$/.test(cur) && !ghS.sauger && Math.random() < 0.04) { const W2 = ROOMS[cur].wide; ghKanal = { room: cur, x: W2[0] + 300 + Math.random() * (W2[1] - W2[0] - 600), y: 600 }; } }
   if (ghSwing > 0) ghSwing -= dt; if (ghPend && ghSwing < GH_STAB * 0.42) { const P = ghPend; ghPend = null; if (P.room === cur) ghHit(P.best); } if (ghPop) { ghPop.t -= dt; if (ghPop.t <= 0) ghPop = null; }
   if (ghS.mach > 0) { ghS.machT += dt; if (ghS.machT >= 180) { ghS.machT = 0; ghS.mach--; saveGh(); } }
   if (cur === 'diner') for (const q of pz.guests) { q.va = ghLook(q, t);
     if (q.st === 'flee') { const dx = -300 - q.x, dy = 720 - q.y, d = Math.hypot(dx, dy); if (d < 12) { q.gone = true; ghS.flee.push({ x: DN.x + (Math.random() - 0.5) * 80, y: DN.y + 90, vx: (Math.random() < 0.5 ? -1 : 1) * (60 + Math.random() * 40), t: 15, out: q.out }); saveGh(); } else { const sp = 560 * dt; q.x += dx / d * sp; q.y += dy / d * sp; q.f = dx >= 0 ? 1 : -1; } continue; }
-    if (ghS.bodies.some(b => b.room === 'diner' && ghSees(q, b))) { q.st = 'flee'; q.scream = 1.2; dmBeep(1400, 0.25, 'triangle', 0.05, 1800); setTimeout(() => dmBeep(1700, 0.3, 'triangle', 0.05, 2100), 260); } }
+    if (q.st === 'tell' || q.st === 'back') { const A = q.st === 'tell' ? q.to : null, T = DN_TABLES[q.tb]; if (q.st === 'tell' && (!A || !pz.guests.includes(A) || A.st === 'flee')) { q.st = 'back'; continue; }
+      const tx = A ? A.x + 60 : T ? T.x - 70 : -300, ty = A ? A.y + 10 : T ? T.y - 18 : 720, dx = tx - q.x, dy = ty - q.y, d = Math.hypot(dx, dy);
+      if (d < 14) { if (A) { if (Math.random() < 0.25) { A.st = 'flee'; dmBeep(1400, 0.25, 'triangle', 0.05, 1800); pzSay(A.x, A.y - 330, 'WAS?! Da liegt jemand?!', '#c0392b'); } else pzSay(A.x, A.y - 330, 'Ach, du hast doch nur geträumt.', '#3a2814'); q.st = 'back'; q.cool = 40; } else { q.st = 'wait'; } }
+      else { const sp = 380 * dt; q.x += dx / d * sp; q.y += dy / d * sp; q.f = dx >= 0 ? 1 : -1; } continue; }
+    if (q.cool > 0) { q.cool -= dt; continue; }
+    if (q.kid && ghS.bodies.some(b => b.room === 'diner' && ghSees(q, b))) { let A = null, bd = 1e9; for (const o of pz.guests) if (!o.kid && o.st !== 'flee' && o.st !== 'walk' && o.st !== 'leave') { const d = Math.hypot(o.x - q.x, o.y - q.y); if (d < bd) { bd = d; A = o; } }
+      if (A) { q.st = 'tell'; q.to = A; dmBeep(1800, 0.15, 'triangle', 0.04, 2200); pzSay(q.x, q.y - 220, 'Mama! Papa! Da liegt wer!', '#2f6fe0'); } else q.cool = 15; continue; }
+    if (!q.kid && ghS.bodies.some(b => b.room === 'diner' && ghSees(q, b))) { q.st = 'flee'; q.scream = 1.2; dmBeep(1400, 0.25, 'triangle', 0.05, 1800); setTimeout(() => dmBeep(1700, 0.3, 'triangle', 0.05, 2100), 260); } }
   if (cur === 'diner') pz.guests = pz.guests.filter(q => !q.gone);
   for (const p of ghS.flee) { p.t -= dt; p.x += p.vx * dt; p.y += 40 * dt; if (p.t <= 0 && !ghPolice) { ghPolice = { t: 60 }; toast = { text: '📞 Ein Gast hat die Polizei gerufen! Flieh in die Kanalisation!', t: 4 }; } }
   if (ghPolice) { ghS.flee = []; ghPolice.t -= dt; if (ghPolice.t <= 0) { ghPolice = null; if (/^kanal\d$/.test(cur) || cur === 'schwarzmarkt') { ghS.in = false; ghS.sicht = false; ghS.bodies = ghS.bodies.filter(b => b.room !== 'diner' && b.room !== 'wueste'); saveGh(); toast = { text: 'Die Polizei hat dich nicht gefunden – entkommen! Die Leichen im Diner hat sie aber mitgenommen.', t: 6 }; } else ghArrest(); } }
@@ -8375,8 +8382,8 @@ function ghSuitDraw() { for (const k in GH_IMG) if (!GH_IMG[k].img.complete || !
   g.restore(); g.restore(); return true; }
 function ghCones() { const t = performance.now() / 1000; g.save(); g.fillStyle = 'rgba(5,10,30,.5)'; g.fillRect(XL - 50, -2000, VW + 100, 6000);
   g.globalCompositeOperation = 'lighter'; for (const q of pz.guests) { if (q.va === undefined) continue; const ox = q.x, oy = q.y - 230 * scaleAt(q.y);
-    const gr = g.createRadialGradient(ox, oy, 10, ox, oy, 720); gr.addColorStop(0, 'rgba(255,230,120,.55)'); gr.addColorStop(1, 'rgba(255,230,120,0)'); g.fillStyle = gr;
-    g.beginPath(); g.moveTo(ox, oy); for (let i = 0; i <= 16; i++) { const a = q.va - 0.5 + i / 16; g.lineTo(q.x + Math.cos(a) * 720, q.y + Math.sin(a) * 360); } g.closePath(); g.fill(); }
+    const R2 = q.kid ? 400 : 720, gr = g.createRadialGradient(ox, oy, 10, ox, oy, R2); gr.addColorStop(0, q.kid ? 'rgba(160,220,255,.55)' : 'rgba(255,230,120,.55)'); gr.addColorStop(1, q.kid ? 'rgba(160,220,255,0)' : 'rgba(255,230,120,0)'); g.fillStyle = gr;
+    g.beginPath(); g.moveTo(ox, oy); for (let i = 0; i <= 16; i++) { const a = q.va - 0.5 + i / 16; g.lineTo(q.x + Math.cos(a) * R2, q.y + Math.sin(a) * R2 / 2); } g.closePath(); g.fill(); }
   g.restore(); }
 function ghList(list) { const t = performance.now() / 1000;
   if (cur === 'wueste' && lief.diner) list.push({ y: DN.y + 200, f: () => drawGulli({ x: DN.x - 480, y: DN.y + 230 }) });
@@ -8384,7 +8391,8 @@ function ghList(list) { const t = performance.now() / 1000;
   if (ghKanal && ghKanal.room === cur && !ghS.sauger) list.push({ y: ghKanal.y, f: () => { g.save(); const gl = g.createRadialGradient(ghKanal.x, ghKanal.y - 60, 10, ghKanal.x, ghKanal.y - 60, 150); gl.addColorStop(0, 'rgba(120,255,160,.5)'); gl.addColorStop(1, 'rgba(120,255,160,0)'); g.fillStyle = gl; g.beginPath(); g.arc(ghKanal.x, ghKanal.y - 60, 150, 0, 7); g.fill(); g.translate(ghKanal.x, ghKanal.y - 50 + Math.sin(t * 3) * 6); g.scale(2.2, 2.2); ghSaugerIcon(); g.restore(); } });
   for (const b of ghS.bodies) if (b.room === cur) list.push({ y: b.y - 2, f: () => ghBodyDraw(b) });
   if (cur === 'wueste') for (const p of ghS.flee) list.push({ y: p.y, f: () => { const k = BASE_W / BODY.w * scaleAt(p.y) * 0.95; drawBobFig(p.x, p.y, k, p.vx > 0 ? 0.7 : -0.7, Math.abs(Math.sin(t * 12)) * 8, 1, p.out || 'hoodie', true); g.save(); g.fillStyle = '#e0402a'; g.font = '900 40px system-ui'; g.textAlign = 'center'; g.fillText(p.t > 1.5 ? '!!' : '📞', p.x, p.y - 340 * scaleAt(p.y)); g.fillStyle = '#fff'; g.font = '800 22px system-ui'; g.fillText(Math.ceil(p.t) + ' s', p.x, p.y - 300 * scaleAt(p.y)); g.restore(); } });
-  if (cur === 'diner') { for (const q of pz.guests) if (q.st === 'flee') list.push({ y: q.y + 1, f: () => { g.save(); g.fillStyle = '#e0402a'; g.font = '900 40px system-ui'; g.textAlign = 'center'; g.fillText('!!', q.x, q.y - 320 * scaleAt(q.y)); g.restore(); } });
+  if (cur === 'diner') { for (const q of pz.guests) if (q.st === 'tell') list.push({ y: q.y + 1, f: () => { g.save(); g.fillStyle = '#2f6fe0'; g.font = '900 34px system-ui'; g.textAlign = 'center'; g.fillText('!', q.x, q.y - 220 * scaleAt(q.y)); g.restore(); } });
+    for (const q of pz.guests) if (q.st === 'flee') list.push({ y: q.y + 1, f: () => { g.save(); g.fillStyle = '#e0402a'; g.font = '900 40px system-ui'; g.textAlign = 'center'; g.fillText('!!', q.x, q.y - 320 * scaleAt(q.y)); g.restore(); } });
     const m = ghPlaced('fmach'); if (m) list.push({ y: m.y + 1, f: () => { g.save(); g.fillStyle = 'rgba(0,0,0,.6)'; g.beginPath(); g.roundRect(m.x - 90, m.y - 330, 180, 40, 10); g.fill(); g.fillStyle = '#7aff9a'; g.font = '800 20px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('👻 ' + ghS.mach + ' · +' + Math.round((ghMachBonus() - 1) * 100) + ' %', m.x, m.y - 310); g.restore(); } });
     if (ghS.in && ghS.sicht) list.push({ y: 99990, f: ghCones }); } }
 function ghSaugerIcon() { g.lineWidth = 3; g.strokeStyle = '#111'; g.fillStyle = '#7a4ab0'; g.beginPath(); g.roundRect(-16, -14, 30, 24, 6); g.fill(); g.stroke(); g.fillStyle = '#7aff9a'; g.beginPath(); g.arc(-2, -2, 6, 0, 7); g.fill();
@@ -11440,6 +11448,7 @@ function drawSeasonAir(dt) {
 // Große Updates
 OUTFITS.bobi.abil = ['welle'];
 const BIG_UPDATES = [
+  ['2.12', 'Kinder im Diner', 'Jetzt kommen auch Kinder in die Pizzeria. Sie sehen nicht so weit und rufen nie selbst die Polizei – aber wenn sie eine Leiche entdecken, rennen sie zu einem Erwachsenen. Der glaubt ihnen nur zu 25 % und flieht dann. Kinder kann man mit dem Messer nicht erwischen.'],
   ['2.11.1', 'Fairer Goldhase', 'Gäste, die gerade erst reinkommen, sehen Leichen erst, wenn sie drin und nah dran sind. Ein rotes Banner warnt dich, sobald jemand eine Leiche entdeckt hat. Geflohene Gäste brauchen jetzt 15 Sekunden bis zum Anruf, die Polizei braucht dann noch 60 Sekunden – wer sich in der Kanalisation versteckt (neuer Gulli neben dem Diner), entkommt.'],
   ['2.11', 'Werbung', 'Werbung im bobnet: 6 Werbeplakate in der Stadt (je +20 % Kunden), Werbe-Maskottchen vorm Diner, Radio- und Fernsehwerbung und ein Werbe-Zeppelin über der Stadt. Dazu: Goldhase mit echter Messer-Animation, Leichen liegen mittig im Kreis und Sauger-Upgrades (bis 50 Leichen) an der Werkbank.'],
   ['2.10', 'Der Goldhase', 'Sammle die 6 Teile des Goldhasen auf der ganzen Map, stell ihn im Diner auf und steig rein: Messer, Spezialsicht mit den Sichtkegeln der Gäste – aber wer eine Leiche sieht, ruft die Polizei. Mit dem Seelensauger (Forschungszentrum oder Kanalisation) kommen die Leichen in den Seelen-Verwerter, der das Diner antreibt. Der Grüne Hase ist jetzt eine geheime Belohnung für 500 Kills.'],
