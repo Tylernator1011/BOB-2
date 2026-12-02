@@ -11448,6 +11448,7 @@ function drawSeasonAir(dt) {
 // Große Updates
 OUTFITS.bobi.abil = ['welle'];
 const BIG_UPDATES = [
+  ['2.12.2', 'Inventar scrollen', 'Im Inventar kann man jetzt scrollen: Mausrad, Pfeiltasten, die Pfeile und der Balken rechts oder einfach mit dem Finger ziehen.'],
   ['2.12', 'Kinder im Diner', 'Jetzt kommen auch Kinder in die Pizzeria. Sie sehen nicht so weit und rufen nie selbst die Polizei – aber wenn sie eine Leiche entdecken, rennen sie zu einem Erwachsenen. Der glaubt ihnen nur zu 25 % und flieht dann. Kinder kann man mit dem Messer nicht erwischen.'],
   ['2.11.1', 'Fairer Goldhase', 'Gäste, die gerade erst reinkommen, sehen Leichen erst, wenn sie drin und nah dran sind. Ein rotes Banner warnt dich, sobald jemand eine Leiche entdeckt hat. Geflohene Gäste brauchen jetzt 15 Sekunden bis zum Anruf, die Polizei braucht dann noch 60 Sekunden – wer sich in der Kanalisation versteckt (neuer Gulli neben dem Diner), entkommt.'],
   ['2.11', 'Werbung', 'Werbung im bobnet: 6 Werbeplakate in der Stadt (je +20 % Kunden), Werbe-Maskottchen vorm Diner, Radio- und Fernsehwerbung und ein Werbe-Zeppelin über der Stadt. Dazu: Goldhase mit echter Messer-Animation, Leichen liegen mittig im Kreis und Sauger-Upgrades (bis 50 Leichen) an der Werkbank.'],
@@ -12336,14 +12337,21 @@ function drawBagBtn() {
 const BG = { w: 780, h: 520, cols: 6, s: 100, gap: 14 };
 function bagBox() { return { x: W / 2 - BG.w / 2, y: 40, w: BG.w, h: BG.h }; }
 function bagCell(i) { const b = bagBox(), gw = BG.cols * BG.s + (BG.cols - 1) * BG.gap; return { x: b.x + (BG.w - gw) / 2 + (i % BG.cols) * (BG.s + BG.gap), y: b.y + 130 + Math.floor(i / BG.cols) * (BG.s + BG.gap), w: BG.s, h: BG.s }; }
-function bagCellAt(x, y) { const items = bagItems(); for (let i = 0; i < items.length; i++) { const c = bagCell(i); if (x > c.x && x < c.x + c.w && y > c.y && y < c.y + c.h) return i; } return -1; }
+function bagMaxRow() { return Math.max(0, Math.ceil(bagItems().length / BG.cols) - 3); }
+function bagOff() { bag.row = Math.max(0, Math.min(bagMaxRow(), bag.row || 0)); return bag.row * BG.cols; }
+function bagCellAt(x, y) { const items = bagItems(), off = bagOff(); for (let i = 0; i < BG.cols * 3 && off + i < items.length; i++) { const c = bagCell(i); if (x > c.x && x < c.x + c.w && y > c.y && y < c.y + c.h) return off + i; } return -1; }
+function bagSB() { const b = bagBox(), c0 = bagCell(0), c2 = bagCell(BG.cols * 3 - 1); return { x: b.x + b.w - 34, top: c0.y, bot: c2.y + c2.h, r: 18 }; }
+function bagScroll(d) { bag.row = (bag.row || 0) + d; bagOff(); }
 function canBag() { return !web.open && !kal.open && !build.on && !wr.open && !menu.open && !bus && !fade.dir && !shopCat.open && !wk.on && !race.on && !dn.on && !dm.on && !kz.on && !bp.on && !si.on && !pv.on && !sleepFx && !pp.open && !phone.open; }
 function toggleBag(on) { bag.open = on ?? !bag.open; bag.drag = null; bag.t0 = performance.now(); keys.clear(); joy.on = false; }
 function bagDown(x, y) {
   const b = bagBox();
   if (Math.hypot(x - (b.x + b.w - 36), y - (b.y + 36)) < 24) { toggleBag(false); return; }
+  if (bagMaxRow() > 0) { const S = bagSB(); if (Math.hypot(x - S.x, y - (S.top + S.r)) < S.r + 6) { bagScroll(-1); return; } if (Math.hypot(x - S.x, y - (S.bot - S.r)) < S.r + 6) { bagScroll(1); return; }
+    if (Math.abs(x - S.x) < S.r + 6 && y > S.top && y < S.bot) { const f = (y - S.top - S.r * 2) / (S.bot - S.top - S.r * 4); bag.row = Math.round(f * bagMaxRow()); bagOff(); bag.sdrag = { y, row: bag.row, bar: true }; return; } }
   const ci = bagCellAt(x, y);
   if (ci >= 0) { bag.drag = { id: bagItems()[ci], from: -1, sx: x, sy: y }; return; }
+  { const c0 = bagCell(0), c2 = bagCell(BG.cols * 3 - 1); if (y > c0.y && y < c2.y + c2.h && x > c0.x - 20 && x < c2.x + c2.w + 20) { bag.sdrag = { y, row: bag.row || 0 }; return; } }
   { const r = hbToggleRect(); if (x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h) { hbHidden = !hbHidden; saveHotbar(); return; } }
   const hi = hbAt(x, y);
   if (hi >= 0 && hotbar[hi]) { bag.drag = { id: hotbar[hi], from: hi, sx: x, sy: y }; return; }
@@ -12360,11 +12368,12 @@ function bagUp(x, y) {
   } else if (d.from >= 0) hotbar[d.from] = null;
   saveHotbar();
 }
-cv.addEventListener('pointermove', e => { if (!bag.open) return; const [x, y] = toCanvas(e); bag.px = x; bag.py = y; const ci = bagCellAt(x, y); bag.hover = ci >= 0 ? bagItems()[ci] : null; });
-addEventListener('pointerup', e => { if (!bag.open || !bag.drag) return; const [x, y] = toCanvas(e); bagUp(x, y); });
+cv.addEventListener('pointermove', e => { if (!bag.open) return; const [x, y] = toCanvas(e); bag.px = x; bag.py = y; if (bag.sdrag) { if (bag.sdrag.bar) { const S = bagSB(), f = (y - S.top - S.r * 2) / (S.bot - S.top - S.r * 4); bag.row = Math.round(f * bagMaxRow()); } else bag.row = bag.sdrag.row - Math.round((y - bag.sdrag.y) / (BG.s + BG.gap)); bagOff(); } const ci = bagCellAt(x, y); bag.hover = ci >= 0 ? bagItems()[ci] : null; });
+addEventListener('pointerup', e => { if (bag.sdrag) bag.sdrag = null; if (!bag.open || !bag.drag) return; const [x, y] = toCanvas(e); bagUp(x, y); });
 addEventListener('keydown', e => {
   if (e.code === 'KeyI' && (bag.open || canBag())) { toggleBag(); e.preventDefault(); return; }
   if (bag.open && e.code === 'Escape') { toggleBag(false); return; }
+  if (bag.open && (e.code === 'ArrowDown' || e.code === 'ArrowUp' || e.code === 'PageDown' || e.code === 'PageUp')) { bagScroll(e.code.endsWith('Down') ? 1 : -1); e.preventDefault(); return; }
   if (/^Digit[1-6]$/.test(e.code) && !bag.open && hotbarVisible() && canBag()) useItem(hotbar[+e.code.slice(5) - 1]);
 });
 function drawBag() {
@@ -12382,9 +12391,12 @@ function drawBag() {
   g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = '800 30px system-ui'; g.fillText('Inventar', b.x + 108, b.y + 40);
   g.font = '600 18px system-ui'; g.fillStyle = 'rgba(255,255,255,.85)'; g.fillText('Zieh Sachen in die Leiste unten und wieder zurück · Klick zum Benutzen', b.x + 108, b.y + 70);
   g.fillStyle = 'rgba(255,255,255,.25)'; g.beginPath(); g.arc(b.x + b.w - 36, b.y + 36, 20, 0, 7); g.fill(); uiIcon('x', b.x + b.w - 36, b.y + 36, 22, '#fff');
-  const items = bagItems();
+  const items = bagItems(), off = bagOff(), mr = bagMaxRow();
+  if (mr > 0) { const S = bagSB(); g.fillStyle = '#e1e4ec'; g.beginPath(); g.roundRect(S.x - 7, S.top + S.r * 2 + 4, 14, S.bot - S.top - S.r * 4 - 8, 7); g.fill();
+    const tr = S.bot - S.top - S.r * 4 - 8, th = Math.max(30, tr * 3 / (mr + 3)), ty = S.top + S.r * 2 + 4 + (tr - th) * (bag.row / mr); g.fillStyle = '#d98a44'; g.beginPath(); g.roundRect(S.x - 7, ty, 14, th, 7); g.fill();
+    for (const [yy, up] of [[S.top + S.r, true], [S.bot - S.r, false]]) { const on = up ? bag.row > 0 : bag.row < mr; g.fillStyle = on ? '#d98a44' : '#c9cdd6'; g.beginPath(); g.arc(S.x, yy, S.r, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 3.5; g.lineCap = 'round'; g.beginPath(); g.moveTo(S.x - 7, yy + (up ? 3 : -3)); g.lineTo(S.x, yy + (up ? -4 : 4)); g.lineTo(S.x + 7, yy + (up ? 3 : -3)); g.stroke(); } }
   for (let i = 0; i < BG.cols * 3; i++) {
-    const c = bagCell(i), id = items[i], hov = id && bag.hover === id;
+    const c = bagCell(i), id = items[off + i], hov = id && bag.hover === id;
     g.fillStyle = hov ? '#fff' : '#eceef3'; if (hov) softShadow(12, 4);
     g.beginPath(); g.roundRect(c.x, c.y, c.w, c.h, 18); g.fill(); noShadow();
     if (hov) { g.lineWidth = 3; g.strokeStyle = '#d98a44'; g.stroke(); }
@@ -13507,6 +13519,7 @@ function kbClick(x, y) {
   for (const r of kb.rows) if (inb(r.b)) { kb.wait = kb.wait === r.id ? null : r.id; return; }
   if (!inb(kbBox())) { kb.open = false; kb.wait = null; } else kb.wait = null;
 }
+cv.addEventListener('wheel', e => { if (!bag.open) return; e.preventDefault(); bagScroll(Math.sign(e.deltaY)); }, { passive: false });
 cv.addEventListener('wheel', e => { if (!kb.open) return; e.preventDefault(); kb.scroll += e.deltaY * 0.8; }, { passive: false });
 
 // Grafik: Auflösung der Zeichenfläche (Auto passt sich an, wenn es ruckelt)
