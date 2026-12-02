@@ -8396,11 +8396,11 @@ addEventListener('keydown', e => { if (!bx.fight || cur !== 'boxhalle' || menu.o
 addEventListener('keyup', e => { const c = e.code; if (c === 'ArrowLeft' || c === 'KeyA') bx.in.l = false; else if (c === 'ArrowRight' || c === 'KeyD') bx.in.r = false; else if (c === 'ArrowDown' || c === 'KeyS' || c === 'KeyK') bx.in.b = false; }, true);
 ROOMS.wuestenweg.arches = (ROOMS.wuestenweg.arches || []).concat([{ x: BX_DOOR, to: 'boxhalle', ax: -150, label: 'Boxhalle' }]);
 // ---------- Werbeplakate für das Diner (bobnet) ----------
-const AD_SPOTS = [['draussen', 1000], ['haltestelle', 590], ['bankplatz', 1025], ['polizeiplatz', 975], ['laborplatz', 1000], ['gerichtsplatz', 1000]];
+const AD_SPOTS = [['wuestenweg', 380], ['haltestelle', 590], ['bankplatz', 1025], ['polizeiplatz', 975], ['laborplatz', 1000], ['gerichtsplatz', 1000]];
 function adCount() { return Math.min(AD_SPOTS.length, dinerS.ads || 0); }
 const AD_EXTRA = { werbe_maskottchen: 0.25, werbe_radio: 0.3, werbe_tv: 0.5, werbe_zeppelin: 0.75 };
 function adBoost() { let b = 1 + adCount() * 0.2; for (const k in AD_EXTRA) if (lief[k]) b += AD_EXTRA[k]; return b; }
-const AD_CITY = ['draussen', 'haltestelle', 'bankplatz', 'polizeiplatz', 'laborplatz', 'gerichtsplatz', 'wuestenweg', 'tierladen', 'moebelhaus'];
+const AD_CITY = ['haltestelle', 'bankplatz', 'polizeiplatz', 'laborplatz', 'gerichtsplatz', 'wuestenweg', 'tierladen', 'moebelhaus'];
 function drawAdPoster(x) { const y = FLOOR + 60, t = performance.now() / 1000, w = 240, h = 170, top = y - 120 - h; g.save(); g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = LINE;
   g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(x, y + 2, w * 0.55, 12, 0, 0, 7); g.fill();
   g.fillStyle = '#5a5e68'; for (const lx of [x - w / 2 + 26, x + w / 2 - 40]) { g.fillRect(lx, top + h - 4, 14, y - top - h + 4); g.strokeRect(lx, top + h - 4, 14, y - top - h + 4); }
