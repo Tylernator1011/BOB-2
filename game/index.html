@@ -6918,7 +6918,7 @@ const DN_GOUT = ['hoodie', 'punk', 'gangster', 'liefer', 'orange', 'gruen'];
 let dnLastT = performance.now();
 function dinerTickT() { const n = performance.now(), dt = Math.min(0.1, (n - dnLastT) / 1000); dnLastT = n; dnDoorsTick(dt); guardTick(); if (cur === 'diner') bakerTick(dt * ghMachBonus()); else bakerAway(dt); dinerTick(dt); }
 function dinerTick(dt) {
-  if (cur !== 'diner' && cur !== 'dinerbuero') { for (const q of pz.guests) if (q.st === 'flee') ghS.flee.push({ x: DN.x + (Math.random() - 0.5) * 80, y: DN.y + 90, vx: (Math.random() < 0.5 ? -1 : 1) * 200, t: 5, out: q.out }); pz.guests = []; pz.bk = []; return; }
+  if (cur !== 'diner' && cur !== 'dinerbuero') { for (const q of pz.guests) if (q.st === 'flee') ghS.flee.push({ x: DN.x + (Math.random() - 0.5) * 80, y: DN.y + 90, vx: (Math.random() < 0.5 ? -1 : 1) * 80, t: 15, out: q.out }); pz.guests = []; pz.bk = []; return; }
   if (pz.oven) { const was = pz.oven.t; pz.oven.t += dt * ghMachBonus(); if (was < PZ_BAKE && pz.oven.t >= PZ_BAKE) SFX.ding(); }
   if (pz.say) { pz.say.t -= dt; if (pz.say.t <= 0) pz.say = null; }
   const m = gMin(), open = m >= 360 && m < 1380 && !dn.on && DN_TABLES.length;
@@ -8300,6 +8300,7 @@ let ghKanal = null, ghLastRoom = null, ghSwing = 0, ghPop = null, ghPolice = nul
 // Nah dran?
 function ghNear() { if (fade.dir || build.on) return null;
   for (const k in GH_SPOTS) { const [r, x, y, n] = GH_SPOTS[k]; if (cur === r && !ghS.parts[k] && Math.abs(bob.x - x) < 130 && Math.abs(bob.y - y) < 110) return { x, y: y - 200, label: 'Goldhase-Teil aufheben', fn: () => ghTake(k) }; }
+  if (cur === 'wueste' && lief.diner && Math.abs(bob.x - (DN.x - 480)) < 90 && Math.abs(bob.y - (DN.y + 230)) < 60) return { x: DN.x - 480, y: DN.y + 90, label: 'In den Gulli springen', fn: () => { ghS.sicht = false; go('kanal1', [500, FLOOR + 80]); } };
   if (ghKanal && ghKanal.room === cur && !ghS.sauger && Math.abs(bob.x - ghKanal.x) < 130 && Math.abs(bob.y - ghKanal.y) < 110) return { x: ghKanal.x, y: ghKanal.y - 200, label: 'Seelensauger aufheben', fn: () => { ghKanal = null; ghGetSauger('gefunden'); } };
   if (cur === 'diner') {
     if (ghS.in && ghS.spot && Math.abs(bob.x - ghS.spot.x) < 150 && Math.abs(bob.y - ghS.spot.y) < 120) return { x: ghS.spot.x, y: ghS.spot.y - 380, label: 'Aussteigen', fn: () => { ghS.in = false; ghS.sicht = false; saveGh(); DSFX.tuer(); } };
@@ -8332,11 +8333,11 @@ function ghTick() { const now = performance.now(), dt = Math.min(0.1, (now - ghL
   if (ghSwing > 0) ghSwing -= dt; if (ghPend && ghSwing < GH_STAB * 0.42) { const P = ghPend; ghPend = null; if (P.room === cur) ghHit(P.best); } if (ghPop) { ghPop.t -= dt; if (ghPop.t <= 0) ghPop = null; }
   if (ghS.mach > 0) { ghS.machT += dt; if (ghS.machT >= 180) { ghS.machT = 0; ghS.mach--; saveGh(); } }
   if (cur === 'diner') for (const q of pz.guests) { q.va = ghLook(q, t);
-    if (q.st === 'flee') { const dx = -300 - q.x, dy = 720 - q.y, d = Math.hypot(dx, dy); if (d < 12) { q.gone = true; ghS.flee.push({ x: DN.x + (Math.random() - 0.5) * 80, y: DN.y + 90, vx: (Math.random() < 0.5 ? -1 : 1) * (160 + Math.random() * 80), t: 5, out: q.out }); saveGh(); } else { const sp = 560 * dt; q.x += dx / d * sp; q.y += dy / d * sp; q.f = dx >= 0 ? 1 : -1; } continue; }
+    if (q.st === 'flee') { const dx = -300 - q.x, dy = 720 - q.y, d = Math.hypot(dx, dy); if (d < 12) { q.gone = true; ghS.flee.push({ x: DN.x + (Math.random() - 0.5) * 80, y: DN.y + 90, vx: (Math.random() < 0.5 ? -1 : 1) * (60 + Math.random() * 40), t: 15, out: q.out }); saveGh(); } else { const sp = 560 * dt; q.x += dx / d * sp; q.y += dy / d * sp; q.f = dx >= 0 ? 1 : -1; } continue; }
     if (ghS.bodies.some(b => b.room === 'diner' && ghSees(q, b))) { q.st = 'flee'; q.scream = 1.2; dmBeep(1400, 0.25, 'triangle', 0.05, 1800); setTimeout(() => dmBeep(1700, 0.3, 'triangle', 0.05, 2100), 260); } }
   if (cur === 'diner') pz.guests = pz.guests.filter(q => !q.gone);
-  for (const p of ghS.flee) { p.t -= dt; p.x += p.vx * dt; p.y += 40 * dt; if (p.t <= 0 && !ghPolice) { ghPolice = { t: 3.5 }; toast = { text: '📞 Ein Gast hat die Polizei gerufen!', t: 3.5 }; } }
-  if (ghPolice) { ghS.flee = []; ghPolice.t -= dt; if (ghPolice.t <= 0) { ghPolice = null; ghArrest(); } }
+  for (const p of ghS.flee) { p.t -= dt; p.x += p.vx * dt; p.y += 40 * dt; if (p.t <= 0 && !ghPolice) { ghPolice = { t: 60 }; toast = { text: '📞 Ein Gast hat die Polizei gerufen! Flieh in die Kanalisation!', t: 4 }; } }
+  if (ghPolice) { ghS.flee = []; ghPolice.t -= dt; if (ghPolice.t <= 0) { ghPolice = null; if (/^kanal\d$/.test(cur) || cur === 'schwarzmarkt') { ghS.in = false; ghS.sicht = false; ghS.bodies = ghS.bodies.filter(b => b.room !== 'diner' && b.room !== 'wueste'); saveGh(); toast = { text: 'Die Polizei hat dich nicht gefunden – entkommen! Die Leichen im Diner hat sie aber mitgenommen.', t: 6 }; } else ghArrest(); } }
   if (ghS.in && !GH_ROOMS.includes(cur) && cur !== 'dinerbuero') { ghS.in = false; ghS.sicht = false; saveGh(); } }
 function ghArrest() { const fine = Math.max(100000, Math.round(Math.max(0, bank.money) * 0.05)), fromBank = Math.min(fine, Math.max(0, Math.floor(bank.money))); bank.money -= fromBank; const rest = fine - fromBank; bank.cash = Math.max(0, (bank.cash || 0) - rest);
   bank.log.push({ t: 'Geldstrafe (Diner)', v: -fine }); saveBank(); ghS.in = false; ghS.sicht = false; ghS.flee = []; ghS.bodies = ghS.bodies.filter(b => b.room !== 'diner' && b.room !== 'wueste'); saveGh();
@@ -8378,6 +8379,7 @@ function ghCones() { const t = performance.now() / 1000; g.save(); g.fillStyle =
     g.beginPath(); g.moveTo(ox, oy); for (let i = 0; i <= 16; i++) { const a = q.va - 0.5 + i / 16; g.lineTo(q.x + Math.cos(a) * 720, q.y + Math.sin(a) * 360); } g.closePath(); g.fill(); }
   g.restore(); }
 function ghList(list) { const t = performance.now() / 1000;
+  if (cur === 'wueste' && lief.diner) list.push({ y: DN.y + 200, f: () => drawGulli({ x: DN.x - 480, y: DN.y + 230 }) });
   for (const k in GH_SPOTS) { const [r, x, y] = GH_SPOTS[k]; if (cur === r && !ghS.parts[k]) list.push({ y, f: () => ghPartDraw(k, x, y) }); }
   if (ghKanal && ghKanal.room === cur && !ghS.sauger) list.push({ y: ghKanal.y, f: () => { g.save(); const gl = g.createRadialGradient(ghKanal.x, ghKanal.y - 60, 10, ghKanal.x, ghKanal.y - 60, 150); gl.addColorStop(0, 'rgba(120,255,160,.5)'); gl.addColorStop(1, 'rgba(120,255,160,0)'); g.fillStyle = gl; g.beginPath(); g.arc(ghKanal.x, ghKanal.y - 60, 150, 0, 7); g.fill(); g.translate(ghKanal.x, ghKanal.y - 50 + Math.sin(t * 3) * 6); g.scale(2.2, 2.2); ghSaugerIcon(); g.restore(); } });
   for (const b of ghS.bodies) if (b.room === cur) list.push({ y: b.y - 2, f: () => ghBodyDraw(b) });
@@ -8395,9 +8397,9 @@ function ghHud() { if (!ghS.in || !GH_ROOMS.includes(cur) || menu.open || phone.
   g.fillStyle = ghS.sicht ? '#ffd23a' : '#2a3e5a'; g.beginPath(); g.arc(B.v.x, B.v.y, B.v.r, 0, 7); g.fill(); g.stroke(); g.fillStyle = ghS.sicht ? '#111' : '#fff'; g.font = '900 30px system-ui'; g.fillText('👁', B.v.x, B.v.y - 4); g.font = '800 13px system-ui'; g.fillText('V', B.v.x, B.v.y + 28);
   g.fillStyle = 'rgba(20,14,4,.75)'; g.beginPath(); g.roundRect((XL + XR) / 2 - 190, H - 232, 380, 44, 12); g.fill(); g.fillStyle = '#ffd23a'; g.font = '900 22px system-ui'; g.fillText('GOLDHASE · Kills: ' + ghS.kills + (ghS.bag ? ' · Sauger ' + ghS.bag + '/' + ghCap() : ''), (XL + XR) / 2, H - 209);
   if (ghPop) { g.globalAlpha = Math.min(1, ghPop.t * 2); g.fillStyle = '#ff5a5a'; g.font = '900 30px system-ui'; g.fillText(ghPop.txt, (XL + XR) / 2, H - 260); }
-  g.restore(); if (ghPolice) { const a = Math.sin(performance.now() / 90) > 0; g.save(); g.fillStyle = a ? 'rgba(255,0,0,.18)' : 'rgba(0,60,255,.18)'; g.fillRect(XL, 0, XR - XL, H); g.restore(); } }
+  g.restore(); if (ghPolice && ghPolice.t < 10) { const a = Math.sin(performance.now() / 90) > 0; g.save(); g.fillStyle = a ? 'rgba(255,0,0,.18)' : 'rgba(0,60,255,.18)'; g.fillRect(XL, 0, XR - XL, H); g.restore(); } }
 function ghAlarm() { const fd = cur === 'diner' ? pz.guests.filter(q => q.st === 'flee').length : 0, fo = ghS.flee.length; if (!fd && !fo && !ghPolice) return;
-  const t = performance.now() / 1000, mt = fo ? Math.min(...ghS.flee.map(p => p.t)) : 0, txt = ghPolice ? '🚨 Die Polizei ist unterwegs!' : fo ? '⚠ Ein Gast hat eine Leiche gesehen! Er ist vor dem Diner – noch ' + Math.max(0, Math.ceil(mt)) + ' s bis zum Anruf' : '⚠ Ein Gast hat eine Leiche gesehen und rennt zum Ausgang!';
+  const t = performance.now() / 1000, mt = fo ? Math.min(...ghS.flee.map(p => p.t)) : 0, txt = ghPolice ? (/^kanal\d$/.test(cur) || cur === 'schwarzmarkt' ? '🚨 Polizei kommt in ' + Math.ceil(ghPolice.t) + ' s – hier unten findet sie dich nicht!' : '🚨 Polizei kommt in ' + Math.ceil(ghPolice.t) + ' s – flieh in die Kanalisation! (Gulli neben dem Diner)') : fo ? '⚠ Ein Gast hat eine Leiche gesehen! Er ist vor dem Diner – noch ' + Math.max(0, Math.ceil(mt)) + ' s bis zum Anruf' : '⚠ Ein Gast hat eine Leiche gesehen und rennt zum Ausgang!';
   g.save(); g.font = '900 24px system-ui'; const w = g.measureText(txt).width + 50, x = (XL + XR) / 2; g.fillStyle = Math.sin(t * 8) > 0 ? '#c0392b' : '#8a1a12'; g.strokeStyle = '#111'; g.lineWidth = 4; g.beginPath(); g.roundRect(x - w / 2, 128, w, 50, 12); g.fill(); g.stroke();
   g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, x, 154); g.restore(); }
 function ghDown(x, y) { if (!ghS.in || !GH_ROOMS.includes(cur) || menu.open || phone.open) return false; const B = ghBtns();
@@ -11438,7 +11440,7 @@ function drawSeasonAir(dt) {
 // Große Updates
 OUTFITS.bobi.abil = ['welle'];
 const BIG_UPDATES = [
-  ['2.11.1', 'Fairer Goldhase', 'Gäste, die gerade erst reinkommen, sehen Leichen erst, wenn sie drin und nah dran sind. Außerdem warnt dich jetzt ein rotes Banner oben, sobald jemand eine Leiche entdeckt hat – mit Countdown bis zum Polizei-Anruf.'],
+  ['2.11.1', 'Fairer Goldhase', 'Gäste, die gerade erst reinkommen, sehen Leichen erst, wenn sie drin und nah dran sind. Ein rotes Banner warnt dich, sobald jemand eine Leiche entdeckt hat. Geflohene Gäste brauchen jetzt 15 Sekunden bis zum Anruf, die Polizei braucht dann noch 60 Sekunden – wer sich in der Kanalisation versteckt (neuer Gulli neben dem Diner), entkommt.'],
   ['2.11', 'Werbung', 'Werbung im bobnet: 6 Werbeplakate in der Stadt (je +20 % Kunden), Werbe-Maskottchen vorm Diner, Radio- und Fernsehwerbung und ein Werbe-Zeppelin über der Stadt. Dazu: Goldhase mit echter Messer-Animation, Leichen liegen mittig im Kreis und Sauger-Upgrades (bis 50 Leichen) an der Werkbank.'],
   ['2.10', 'Der Goldhase', 'Sammle die 6 Teile des Goldhasen auf der ganzen Map, stell ihn im Diner auf und steig rein: Messer, Spezialsicht mit den Sichtkegeln der Gäste – aber wer eine Leiche sieht, ruft die Polizei. Mit dem Seelensauger (Forschungszentrum oder Kanalisation) kommen die Leichen in den Seelen-Verwerter, der das Diner antreibt. Der Grüne Hase ist jetzt eine geheime Belohnung für 500 Kills.'],
   ['2.9', 'Mega-Garten & Forschungszentrum', 'Neu im bobnet: der Mega-Garten (mehr als doppelt so breit) und darin ganz rechts ein Forschungszentrum mit Wissenschaftlern. Sie entdecken neue SCPs (Einsatz trotzdem nötig), erforschen Baupläne für lustige Erfindungen und Materialien und verdienen Geld.'],
